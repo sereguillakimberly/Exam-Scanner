@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6f1">
+  <meta name="description" content="Capture multiple-choice answer sheets, mark responses, and grade classroom exams.">
+  <title>ExamScanner — Multiple-choice exam scanner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #203d31;
+      --ink-soft: #4a5d50;
+      --green: #37684c;
+      --green-dark: #234634;
+      --lime: #d3e890;
+      --cream: #f5f3ed;
+      --paper: #fffefa;
+      --line: #dedfd4;
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: "DM Sans", sans-serif;
+      --display: "Manrope", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; color: var(--ink); background: var(--cream); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    button, input { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    .wrap { width: min(1240px, calc(100% - 96px)); margin-inline: auto; }
+    .eyebrow { display: flex; align-items: center; gap: 10px; margin: 0 0 18px; color: var(--green); font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+    .eyebrow::before { width: 23px; height: 1px; background: currentColor; content: ""; }
+    .topline { height: 37px; display: flex; justify-content: center; align-items: center; background: var(--green-dark); color: #f7f5ea; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+    .topline span { color: var(--lime); margin-left: 6px; }
+    header { position: relative; z-index: 3; background: var(--cream); }
+    .nav { min-height: 82px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(32,61,49,.12); }
+    .brand { display: flex; align-items: center; gap: 11px; color: var(--ink); }
+    .brand-mark { width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--green); border-radius: 50%; color: var(--green); font-family: var(--serif); font-size: 22px; line-height: 1; }
+    .brand-name { font-family: var(--display); font-size: 13px; font-weight: 800; letter-spacing: -.04em; line-height: 1.05; }
+    .brand-name small { display: block; margin-top: 4px; font-family: var(--sans); font-size: 8px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; }
+    .nav-links { display: flex; align-items: center; gap: 36px; }
+    .nav-links a { font-size: 12px; font-weight: 600; transition: color .2s ease; }
+    .nav-links a:hover { color: var(--green); }
+    .nav-cta { padding: 13px 19px; border: 1px solid var(--green); border-radius: 2px; color: var(--green); font-size: 11px; font-weight: 700; transition: .2s ease; }
+    .nav-cta:hover { background: var(--green); color: white; }
+    .menu-toggle { display: none; padding: 10px; border: 0; background: transparent; color: var(--ink); cursor: pointer; }
+
+    .hero { display: grid; grid-template-columns: 1fr 1.06fr; min-height: 600px; align-items: center; gap: 50px; padding-block: 48px 66px; }
+    .hero-copy { max-width: 500px; padding-left: 22px; }
+    .hero h1 { margin: 0; font-family: var(--display); font-size: clamp(52px, 6.4vw, 82px); font-weight: 500; letter-spacing: -.075em; line-height: .99; }
+    .hero h1 em { color: var(--green); font-family: var(--serif); font-weight: 400; letter-spacing: -.06em; }
+    .hero-text { max-width: 390px; margin: 24px 0 28px; color: var(--ink-soft); font-size: 14px; line-height: 1.8; }
+    .button { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 24px; padding: 0 19px; border: 1px solid var(--green); background: var(--green); color: white; font-size: 11px; font-weight: 700; transition: .2s ease; }
+    .button:hover { background: var(--green-dark); border-color: var(--green-dark); }
+    .button .arrow { font-size: 16px; font-weight: 400; line-height: 1; }
+    .hero-note { display: flex; align-items: center; gap: 11px; margin-top: 44px; color: var(--ink-soft); font-size: 10px; font-weight: 600; letter-spacing: .03em; }
+    .avatar-stack { display: flex; padding-left: 4px; }
+    .avatar { width: 27px; height: 27px; margin-left: -5px; border: 2px solid var(--cream); border-radius: 50%; background-size: cover; background-position: center; }
+    .avatar:nth-child(1) { background-image: url("https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=80&q=75"); }
+    .avatar:nth-child(2) { background-image: url("https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=80&q=75"); }
+    .avatar:nth-child(3) { background-image: url("https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=80&q=75"); }
+    .hero-visual { position: relative; min-height: 480px; }
+    .hero-photo { position: absolute; inset: 0 27px 17px 0; overflow: hidden; background: #d7ddc6; }
+    .hero-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 42%; display: block; }
+    .hero-photo::after { position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, rgba(28,53,39,.2)); content: ""; }
+    .photo-caption { position: absolute; z-index: 1; right: 48px; bottom: 40px; color: white; font-family: var(--serif); font-size: 14px; font-style: italic; }
+    .float-card { position: absolute; z-index: 2; left: -39px; bottom: 0; width: 210px; padding: 19px 20px; background: var(--paper); box-shadow: 0 8px 28px rgba(32,61,49,.1); }
+    .float-card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; color: var(--green); font-size: 9px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+    .sun-icon { display: grid; width: 29px; height: 29px; place-items: center; border-radius: 50%; background: #edf2d8; font-size: 15px; }
+    .float-card strong { display: block; font-family: var(--display); font-size: 19px; letter-spacing: -.04em; }
+    .float-card p { margin: 7px 0 0; color: var(--ink-soft); font-size: 10px; line-height: 1.6; }
+
+    .principles { border-block: 1px solid var(--line); background: rgba(255,254,250,.48); }
+    .principle-grid { display: grid; grid-template-columns: repeat(4, 1fr); }
+    .principle { min-height: 122px; display: flex; align-items: center; gap: 15px; padding: 20px 24px; border-right: 1px solid var(--line); }
+    .principle:first-child { padding-left: 0; }
+    .principle:last-child { border: 0; }
+    .principle-icon { width: 37px; height: 37px; flex: 0 0 auto; display: grid; place-items: center; border: 1px solid #c9d1c1; border-radius: 50%; color: var(--green); }
+    .principle-icon svg { width: 17px; height: 17px; }
+    .principle strong { display: block; font-family: var(--display); font-size: 12px; font-weight: 700; }
+    .principle span { display: block; margin-top: 5px; color: #788078; font-size: 10px; }
+
+    .section { padding-block: 112px; }
+    .section-heading { display: flex; justify-content: space-between; align-items: end; gap: 40px; margin-bottom: 42px; }
+    .section-heading h2 { max-width: 550px; margin: 0; font-family: var(--display); font-size: clamp(36px, 4vw, 52px); font-weight: 500; letter-spacing: -.065em; line-height: 1.08; }
+    .section-heading h2 em { color: var(--green); font-family: var(--serif); font-weight: 400; }
+    .section-heading > p { max-width: 280px; margin: 0 0 4px; color: var(--ink-soft); font-size: 12px; line-height: 1.75; }
+    .pathway-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .pathway { position: relative; min-height: 370px; overflow: hidden; background: #e4e6d9; color: white; }
+    .pathway img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .6s cubic-bezier(.2,.7,.3,1); }
+    .pathway:hover img { transform: scale(1.045); }
+    .pathway::after { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(17,35,25,.03) 20%, rgba(18,37,27,.73) 100%); content: ""; }
+    .pathway-content { position: absolute; z-index: 1; right: 25px; bottom: 24px; left: 25px; }
+    .pathway-tag { display: inline-flex; padding: 7px 9px; border: 1px solid rgba(255,255,255,.55); font-size: 8px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
+    .pathway h3 { margin: 17px 0 7px; font-family: var(--display); font-size: 25px; font-weight: 500; letter-spacing: -.045em; }
+    .pathway p { max-width: 300px; margin: 0; color: rgba(255,255,255,.84); font-size: 11px; line-height: 1.65; }
+    .pathway-arrow { position: absolute; right: 0; bottom: 2px; font-size: 20px; }
+    .all-pathways { display: flex; justify-content: center; margin-top: 32px; }
+    .text-link { display: inline-flex; align-items: center; gap: 14px; padding-bottom: 6px; border-bottom: 1px solid var(--green); color: var(--green); font-size: 11px; font-weight: 700; }
+
+    .manifesto { position: relative; overflow: hidden; padding-block: 92px; background: #e8ebdf; }
+    .manifesto::after { position: absolute; top: -110px; right: -74px; width: 380px; height: 380px; border: 1px solid rgba(55,104,76,.14); border-radius: 50%; box-shadow: 0 0 0 32px rgba(55,104,76,.025), 0 0 0 64px rgba(55,104,76,.025); content: ""; }
+    .manifesto-inner { position: relative; z-index: 1; max-width: 850px; margin-inline: auto; text-align: center; }
+    .manifesto-inner .eyebrow { justify-content: center; }
+    .manifesto blockquote { margin: 0; font-family: var(--serif); font-size: clamp(32px, 4.5vw, 54px); font-weight: 400; letter-spacing: -.045em; line-height: 1.18; }
+    .manifesto blockquote em { color: var(--green); }
+    .manifesto-by { margin: 24px 0 0; color: var(--ink-soft); font-size: 10px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+
+    .events-section { padding-block: 106px; }
+    .event-feature { display: grid; grid-template-columns: 1fr 1fr; min-height: 350px; background: var(--green-dark); color: white; }
+    .event-photo { min-height: 350px; overflow: hidden; }
+    .event-photo img { width: 100%; height: 100%; display: block; object-fit: cover; }
+    .event-copy { display: flex; flex-direction: column; justify-content: center; align-items: start; padding: 48px 9%; }
+    .event-copy .eyebrow { color: var(--lime); }
+    .event-copy h2 { max-width: 390px; margin: 0; font-family: var(--display); font-size: clamp(30px, 3.6vw, 45px); font-weight: 500; letter-spacing: -.06em; line-height: 1.1; }
+    .event-copy > p:not(.eyebrow) { max-width: 360px; margin: 16px 0 22px; color: rgba(255,255,255,.75); font-size: 12px; line-height: 1.7; }
+    .event-meta { display: flex; gap: 22px; margin-bottom: 26px; color: #d8e6d6; font-size: 10px; }
+    .event-copy .button { border-color: var(--lime); background: var(--lime); color: var(--green-dark); }
+    .event-copy .button:hover { border-color: #e3f3ad; background: #e3f3ad; }
+
+    .newsletter { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 50px; padding-block: 56px; border-top: 1px solid var(--line); }
+    .newsletter h2 { margin: 0; font-family: var(--display); font-size: 28px; font-weight: 500; letter-spacing: -.05em; }
+    .newsletter p { margin: 8px 0 0; color: var(--ink-soft); font-size: 11px; line-height: 1.6; }
+    .signup { display: flex; gap: 8px; }
+    .signup input { width: 100%; min-width: 0; height: 48px; padding: 0 14px; border: 1px solid #cdd1c5; border-radius: 0; outline: none; background: transparent; color: var(--ink); font-size: 11px; }
+    .signup input:focus { border-color: var(--green); box-shadow: 0 0 0 2px rgba(55,104,76,.12); }
+    .signup input::placeholder { color: #858b82; }
+    .signup button { height: 48px; padding: 0 17px; border: 0; background: var(--green); color: white; cursor: pointer; font-size: 10px; font-weight: 700; white-space: nowrap; }
+    .signup button:hover { background: var(--green-dark); }
+    .form-message { grid-column: 2; min-height: 16px; margin: -42px 0 0; color: var(--green); font-size: 10px; }
+
+    footer { padding-block: 32px; border-top: 1px solid var(--line); }
+    .footer-row { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+    .footer-note { color: #727d73; font-size: 9px; }
+    .footer-links { display: flex; gap: 22px; color: var(--ink-soft); font-size: 9px; }
+    .footer-links a:hover { color: var(--green); }
+
+    @media (max-width: 900px) {
+      .wrap { width: min(100% - 48px, 720px); }
+      .nav-links { gap: 20px; }
+      .hero { grid-template-columns: .9fr 1.1fr; gap: 25px; min-height: 540px; }
+      .hero-copy { padding-left: 0; }
+      .hero-visual { min-height: 420px; }
+      .principle { padding-inline: 14px; }
+      .principle-icon { width: 32px; height: 32px; }
+      .pathway { min-height: 330px; }
+    }
+    @media (max-width: 680px) {
+      .wrap { width: calc(100% - 40px); }
+      .topline { height: 33px; font-size: 8px; }
+      .nav { min-height: 70px; }
+      .menu-toggle { display: block; }
+      .menu-toggle svg { display: block; width: 22px; height: 22px; }
+      .nav-links { position: absolute; top: 70px; right: 0; left: 0; display: none; align-items: stretch; gap: 0; padding: 8px 20px 18px; border-bottom: 1px solid var(--line); background: var(--cream); }
+      .nav-links.is-open { display: flex; flex-direction: column; }
+      .nav-links a { padding: 13px 0; border-bottom: 1px solid var(--line); }
+      .nav-links .nav-cta { align-self: start; margin-top: 14px; padding: 12px 16px; border: 1px solid var(--green); }
+      .hero { grid-template-columns: 1fr; gap: 34px; padding-block: 55px 45px; }
+      .hero-copy { max-width: none; }
+      .hero h1 { max-width: 480px; font-size: clamp(55px, 14vw, 78px); }
+      .hero-text { max-width: 340px; margin-top: 18px; font-size: 13px; }
+      .hero-note { margin-top: 30px; }
+      .hero-visual { min-height: min(106vw, 440px); margin-left: 18px; }
+      .hero-photo { inset: 0 0 14px; }
+      .float-card { left: -18px; width: 185px; padding: 15px 16px; }
+      .photo-caption { right: 18px; bottom: 31px; font-size: 12px; }
+      .principle-grid { grid-template-columns: 1fr 1fr; }
+      .principle { min-height: 94px; padding: 15px 9px; border-bottom: 1px solid var(--line); }
+      .principle:first-child { padding-left: 9px; }
+      .principle:nth-child(2) { border-right: 0; }
+      .principle:nth-child(3), .principle:nth-child(4) { border-bottom: 0; }
+      .principle strong { font-size: 11px; }
+      .principle span { font-size: 9px; }
+      .section { padding-block: 74px; }
+      .section-heading { display: block; margin-bottom: 28px; }
+      .section-heading h2 { font-size: 41px; }
+      .section-heading > p { margin-top: 15px; }
+      .pathway-grid { grid-template-columns: 1fr; gap: 12px; }
+      .pathway { min-height: 350px; }
+      .pathway-content { right: 22px; left: 22px; }
+      .manifesto { padding-block: 72px; }
+      .manifesto::after { right: -260px; }
+      .manifesto blockquote { font-size: 36px; }
+      .events-section { padding-block: 70px; }
+      .event-feature { grid-template-columns: 1fr; }
+      .event-photo { min-height: 240px; max-height: 280px; }
+      .event-copy { padding: 34px 25px 38px; }
+      .event-copy h2 { font-size: 38px; }
+      .newsletter { grid-template-columns: 1fr; gap: 22px; padding-block: 42px; }
+      .newsletter h2 { font-size: 26px; }
+      .signup { gap: 6px; }
+      .signup button { padding-inline: 12px; }
+      .form-message { grid-column: 1; margin: -16px 0 0; }
+      .footer-row { align-items: flex-start; flex-direction: column; }
+      .footer-links { flex-wrap: wrap; gap: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition-duration: .01ms !important; }
+    }
+    body { background: #f4f6f1; color: #23352c; }
+    .scanner-header { border-bottom: 1px solid #e1e7df; background: #fff; }
+    .scanner-nav { width: min(1200px, calc(100% - 48px)); min-height: 72px; display: flex; align-items: center; justify-content: space-between; margin: auto; }
+    .scanner-brand { display: flex; align-items: center; gap: 11px; font-family: var(--display); font-size: 15px; font-weight: 800; letter-spacing: -.04em; }
+    .scanner-brand-mark { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: #286044; color: white; font-size: 17px; }
+    .header-school-logo { width: 46px; height: 46px; flex: 0 0 auto; object-fit: contain; }
+    .local-note { display: flex; align-items: center; gap: 8px; color: #607066; font-size: 11px; }
+    .local-dot { width: 8px; height: 8px; border-radius: 50%; background: #4a9b69; }
+    .scanner-main { width: min(1200px, calc(100% - 48px)); margin: auto; padding: 45px 0 56px; }
+    .page-intro { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 26px; }
+    .page-intro .eyebrow { margin-bottom: 9px; }
+    .page-intro h1 { margin: 0; font-family: var(--display); font-size: clamp(32px, 4vw, 43px); font-weight: 700; letter-spacing: -.065em; line-height: 1.08; }
+    .page-intro p:not(.eyebrow) { max-width: 470px; margin: 10px 0 0; color: #68776d; font-size: 13px; line-height: 1.6; }
+    .exam-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+    .exam-option { position: relative; display: flex; align-items: center; gap: 12px; min-height: 74px; padding: 14px 16px; border: 1px solid #dfe5dc; border-radius: 10px; background: #fff; color: #263b2f; cursor: pointer; text-align: left; transition: border-color .16s, background .16s, box-shadow .16s; }
+    .exam-option:hover { border-color: #9eb5a3; }
+    .exam-option.is-selected { border-color: #38734e; background: #f2f8f2; box-shadow: 0 0 0 2px rgba(56,115,78,.1); }
+    .exam-icon { width: 36px; height: 36px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 9px; background: #edf3eb; color: #356b48; }
+    .exam-icon svg { width: 18px; height: 18px; }
+    .exam-option strong { display: block; font-size: 12px; font-weight: 700; }
+    .exam-option small { display: block; margin-top: 4px; color: #7a867d; font-size: 10px; }
+    .exam-option .checkmark { position: absolute; top: 10px; right: 12px; color: #37714b; font-size: 13px; opacity: 0; }
+    .exam-option.is-selected .checkmark { opacity: 1; }
+    .workspace-grid { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); align-items: start; gap: 18px; }
+    .panel { overflow: hidden; border: 1px solid #e1e6df; border-radius: 12px; background: #fff; box-shadow: 0 5px 18px rgba(39,64,47,.035); }
+    .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; border-bottom: 1px solid #edf0eb; }
+    .panel-heading h2 { margin: 0; font-family: var(--display); font-size: 15px; font-weight: 700; letter-spacing: -.025em; }
+    .step-label { display: inline-flex; align-items: center; gap: 7px; color: #78857a; font-size: 10px; font-weight: 600; }
+    .step-number { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; background: #edf3eb; color: #37694a; font-size: 10px; }
+    .panel-body { padding: 18px 20px 20px; }
+    .upload-box { position: relative; min-height: 190px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 18px; border: 1px dashed #b9c9b9; border-radius: 9px; background: #f9fbf8; text-align: center; transition: background .15s, border-color .15s; }
+    .upload-box.is-dragging { border-color: #38734e; background: #f0f7f0; }
+    .upload-icon { width: 42px; height: 42px; display: grid; place-items: center; margin-bottom: 10px; border-radius: 50%; background: #eaf2e8; color: #367049; }
+    .upload-icon svg { width: 21px; height: 21px; }
+    .upload-box strong { font-size: 12px; }
+    .upload-box p { margin: 5px 0 13px; color: #7d897f; font-size: 10px; }
+    .upload-actions { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+    .small-button { min-height: 34px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 12px; border: 1px solid #d7e0d5; border-radius: 6px; background: white; color: #355a40; cursor: pointer; font-size: 10px; font-weight: 700; }
+    .small-button:hover { border-color: #8eaa91; background: #f7faf6; }
+    .small-button.primary { border-color: #36714a; background: #36714a; color: white; }
+    .small-button.primary:hover { background: #285d3b; }
+    .file-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+    .file-name { max-width: 100%; margin-top: 10px; overflow: hidden; color: #56715c; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+    .preview-wrap { position: relative; display: none; margin-top: 12px; overflow: hidden; border: 1px solid #e3e8e1; border-radius: 8px; background: #f4f6f3; }
+    .preview-wrap.is-visible { display: block; }
+    .preview-wrap img { display: block; width: 100%; max-height: 280px; object-fit: contain; }
+    .preview-remove { position: absolute; top: 9px; right: 9px; width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(32,48,38,.78); color: white; cursor: pointer; font-size: 17px; }
+    .field-label { display: block; margin: 17px 0 7px; color: #55655a; font-size: 10px; font-weight: 700; }
+    .text-input, .select-input { width: 100%; height: 40px; padding: 0 11px; border: 1px solid #dce3da; border-radius: 6px; outline: 0; background: white; color: #263b2f; font-size: 11px; }
+    .text-input:focus, .select-input:focus { border-color: #548260; box-shadow: 0 0 0 3px rgba(64,125,77,.1); }
+    .privacy-note { display: flex; align-items: center; gap: 7px; margin: 13px 0 0; color: #879188; font-size: 9px; }
+    .privacy-note svg { width: 13px; height: 13px; }
+    .setup-row { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .setup-row .field-label { margin-top: 0; }
+    .count-field { width: 145px; flex: 0 0 auto; }
+    .help-copy { margin: 0 0 13px; color: #7b877e; font-size: 10px; line-height: 1.5; }
+    .answer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 10px; max-height: 266px; overflow: auto; padding: 1px 3px 1px 1px; }
+    .answer-row { min-width: 0; display: flex; align-items: center; gap: 8px; }
+    .question-number { width: 20px; flex: 0 0 auto; color: #849087; font-size: 9px; font-weight: 700; }
+    .answer-select { width: 100%; height: 30px; padding: 0 8px; border: 1px solid #e0e6de; border-radius: 5px; background: #fff; color: #2d4235; font-size: 10px; }
+    .response-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 255px; overflow: auto; padding: 1px 3px 1px 1px; }
+    .response-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 35px; padding: 4px 7px; border: 1px solid #edf0eb; border-radius: 6px; }
+    .response-row .question-number { width: auto; color: #66756a; }
+    .choice-set { display: flex; gap: 3px; }
+    .choice-button { width: 25px; height: 25px; padding: 0; border: 1px solid #e2e8e0; border-radius: 5px; background: #fff; color: #738077; cursor: pointer; font-size: 9px; font-weight: 700; }
+    .choice-button:hover { border-color: #8ea993; color: #345b3e; }
+    .choice-button.is-selected { border-color: #39744c; background: #39744c; color: #fff; }
+    .choice-button.is-blank { width: 24px; }
+    .response-placeholder { grid-column: 1 / -1; display: grid; min-height: 116px; place-items: center; padding: 14px; border: 1px dashed #e2e7e0; border-radius: 7px; color: #8a958c; font-size: 10px; line-height: 1.6; text-align: center; }
+    .grade-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #edf0eb; }
+    .grade-button { min-height: 40px; display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 9px; padding: 0 15px; border: 0; border-radius: 6px; background: #36714a; color: white; cursor: pointer; font-size: 10px; font-weight: 700; white-space: nowrap; }
+    .grade-button:hover { background: #285d3b; }
+    .grade-button:disabled { background: #aab8ac; cursor: not-allowed; }
+    .grade-hint { flex: 1; color: #849087; font-size: 9px; line-height: 1.4; text-align: right; }
+    .notice { display: none; margin: 0 0 15px; padding: 10px 12px; border: 1px solid #f0d7b5; border-radius: 7px; background: #fff8ee; color: #865923; font-size: 10px; line-height: 1.5; }
+    .notice.is-visible { display: block; }
+    .result-card { display: none; margin-top: 15px; padding: 14px; border: 1px solid #d9e8d8; border-radius: 8px; background: #f4faf2; }
+    .result-card.is-visible { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .result-card strong { display: block; color: #2d6842; font-family: var(--display); font-size: 20px; letter-spacing: -.04em; }
+    .result-card span { display: block; margin-top: 3px; color: #65796a; font-size: 9px; }
+    .result-percent { color: #36714a; font-family: var(--display); font-size: 25px; font-weight: 800; }
+    .history-section { margin-top: 22px; }
+    .history-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid #edf0eb; }
+    .history-heading h2 { margin: 0; font-family: var(--display); font-size: 13px; }
+    .history-heading span { margin-left: 6px; color: #859087; font-size: 9px; font-weight: 500; }
+    .history-list { padding: 0 20px; }
+    .history-empty { padding: 19px 0; color: #879188; font-size: 10px; }
+    .history-item { display: grid; grid-template-columns: minmax(120px, 1.1fr) minmax(120px, 1fr) auto auto; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid #f0f2ee; font-size: 10px; }
+    .history-item:last-child { border-bottom: 0; }
+    .history-student { overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+    .history-exam { margin-top: 3px; color: #879188; font-size: 9px; }
+    .history-score { font-weight: 700; }
+    .history-date { color: #879188; font-size: 9px; }
+    .score-badge { padding: 5px 7px; border-radius: 20px; background: #edf5eb; color: #34704a; font-size: 9px; font-weight: 700; white-space: nowrap; }
+    .history-tools { display: flex; align-items: center; gap: 8px; }
+    .text-button { padding: 3px; border: 0; background: transparent; color: #477153; cursor: pointer; font-size: 9px; font-weight: 700; }
+    .text-button:hover { text-decoration: underline; }
+    .site-footer { border-top: 1px solid #e1e6df; background: #eef2ec; }
+    .footer-row { width: min(1200px, calc(100% - 48px)); min-height: 74px; display: flex; align-items: center; justify-content: center; gap: 10px; margin: auto; color: #66766b; font-size: 10px; }
+    .copyright-logo { width: 24px; height: 24px; flex: 0 0 auto; display: grid; place-items: center; border: 1px solid #78917f; border-radius: 50%; color: #3f7050; font-size: 12px; line-height: 1; }
+    .profile-picture { width: 38px; height: 38px; flex: 0 0 auto; object-fit: cover; object-position: center 25%; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 2px 8px rgba(39,64,47,.16); }
+    .owner-name { color: #3f5f49; font-weight: 800; }
+    .camera-dialog { position: fixed; z-index: 20; inset: 0; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(23,39,29,.68); }
+    .camera-dialog.is-open { display: flex; }
+    .camera-card { width: min(620px, 100%); overflow: hidden; border-radius: 12px; background: white; box-shadow: 0 18px 70px rgba(0,0,0,.24); }
+    .camera-top { display: flex; align-items: center; justify-content: space-between; padding: 15px 18px; border-bottom: 1px solid #edf0eb; }
+    .camera-top strong { font-family: var(--display); font-size: 13px; }
+    .camera-close { width: 30px; height: 30px; border: 0; border-radius: 50%; background: #f1f4ef; color: #33493a; cursor: pointer; font-size: 18px; }
+    .camera-video-wrap { display: grid; min-height: 260px; place-items: center; background: #17241b; }
+    .camera-video-wrap video { display: block; width: 100%; max-height: min(62vh, 480px); object-fit: contain; }
+    .camera-error { max-width: 390px; padding: 24px; color: #f2f6f1; font-size: 12px; line-height: 1.6; text-align: center; }
+    .camera-controls { display: flex; justify-content: flex-end; gap: 8px; padding: 13px 18px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+    @media (max-width: 800px) {
+      .scanner-main { padding-top: 32px; }
+      .workspace-grid { grid-template-columns: 1fr; }
+      .exam-option { padding-inline: 11px; }
+      .exam-option small { font-size: 9px; }
+    }
+    @media (max-width: 540px) {
+      .scanner-nav, .scanner-main, .footer-row { width: calc(100% - 30px); }
+      .scanner-nav { min-height: 62px; }
+      .local-note { font-size: 9px; }
+      .scanner-main { padding-top: 27px; }
+      .page-intro { display: block; margin-bottom: 20px; }
+      .page-intro h1 { font-size: 34px; }
+      .exam-picker { grid-template-columns: 1fr; gap: 8px; }
+      .exam-option { min-height: 62px; }
+      .panel-heading, .panel-body { padding-inline: 14px; }
+      .answer-grid, .response-list { grid-template-columns: 1fr 1fr; gap: 6px; }
+      .grade-actions { align-items: stretch; flex-direction: column; }
+      .grade-button { width: 100%; }
+      .grade-hint { text-align: center; }
+      .history-heading, .history-list { padding-inline: 14px; }
+      .history-item { grid-template-columns: minmax(90px, 1fr) auto auto; gap: 8px; }
+      .history-date { display: none; }
+      .history-tools .small-button { padding-inline: 8px; font-size: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="scanner-header">
+    <nav class="scanner-nav" aria-label="Main navigation">
+      <a class="scanner-brand" href="#" aria-label="Exam Scanner home">
+        <img class="header-school-logo" src="school-logo.jpg" alt="Eugenio V. Amores Memorial High School logo">
+        <span>Exam Scanner</span>
+      </a>
+      <span class="local-note"><span class="local-dot" aria-hidden="true"></span> Scans stay on this device</span>
+    </nav>
+  </header>
+  <main class="scanner-main">
+    <section class="page-intro">
+      <div>
+        <p class="eyebrow">Teacher workspace</p>
+        <h1>Answer sheet scanner</h1>
+        <p>Capture a multiple-choice sheet, check the marked answers, and get an instant score.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="exam-type-heading">
+      <h2 id="exam-type-heading" class="sr-only">Choose exam type</h2>
+      <div class="exam-picker" role="group" aria-label="Exam type">
+        <button class="exam-option is-selected" type="button" data-exam="summative-1" aria-pressed="true">
+          <span class="exam-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v5h5M10 12h6M10 16h6"/></svg></span>
+          <span><strong>Summative Test 1</strong><small>Multiple choice</small></span><span class="checkmark" aria-hidden="true">✓</span>
+        </button>
+        <button class="exam-option" type="button" data-exam="summative-2" aria-pressed="false">
+          <span class="exam-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v5h5M10 12h6M10 16h6"/></svg></span>
+          <span><strong>Summative Test 2</strong><small>Multiple choice</small></span><span class="checkmark" aria-hidden="true">✓</span>
+        </button>
+        <button class="exam-option" type="button" data-exam="term-exam" aria-pressed="false">
+          <span class="exam-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h16v16H4zM8 3v4m8-4v4M4 10h16"/><path d="m8 15 2 2 5-5"/></svg></span>
+          <span><strong>Term Exam</strong><small>Multiple choice</small></span><span class="checkmark" aria-hidden="true">✓</span>
+        </button>
+      </div>
+    </section>
+
+    <div id="app-notice" class="notice" role="status" aria-live="polite"></div>
+    <section class="workspace-grid" aria-label="Exam scanning and grading">
+      <article class="panel">
+        <div class="panel-heading">
+          <h2>Scan answer sheet</h2>
+          <span class="step-label"><span class="step-number">1</span> Capture or upload</span>
+        </div>
+        <div class="panel-body">
+          <div class="upload-box" id="upload-box">
+            <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h3l1.5-2h7L17 7h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+            <strong>Take a photo or choose a file</strong>
+            <p>Use a clear, well-lit image of the answer sheet</p>
+            <div class="upload-actions">
+              <button class="small-button primary" id="open-camera" type="button">Open camera</button>
+              <button class="small-button" id="choose-file" type="button">Upload image</button>
+            </div>
+            <input class="file-input" id="sheet-file" type="file" accept="image/*" aria-label="Upload an answer sheet image">
+            <span class="file-name" id="file-name"></span>
+          </div>
+          <div class="preview-wrap" id="preview-wrap">
+            <img id="sheet-preview" alt="Preview of the answer sheet to grade">
+            <button class="preview-remove" id="remove-image" type="button" aria-label="Remove answer sheet image">×</button>
+          </div>
+          <label class="field-label" for="student-name">Student name</label>
+          <input class="text-input" id="student-name" type="text" autocomplete="name" placeholder="Enter the student's name">
+          <p class="privacy-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> Images are processed in your browser and are not uploaded.</p>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-heading">
+          <h2>Set key &amp; mark responses</h2>
+          <span class="step-label"><span class="step-number">2</span> Review, then grade</span>
+        </div>
+        <div class="panel-body">
+          <div class="setup-row">
+            <div>
+              <label class="field-label" for="question-count">Number of questions</label>
+              <select class="select-input count-field" id="question-count">
+                <option value="10">10 questions</option>
+                <option value="20">20 questions</option>
+                <option value="30">30 questions</option>
+                <option value="40">40 questions</option>
+                <option value="50">50 questions</option>
+                <option value="60">60 questions</option>
+              </select>
+            </div>
+          </div>
+          <p class="help-copy">Enter the correct answers for this exam. Then review each response from the captured sheet. Choose — for a blank answer.</p>
+          <label class="field-label" for="answer-key">Answer key</label>
+          <div class="answer-grid" id="answer-key" aria-label="Correct answers"></div>
+          <label class="field-label" for="student-responses">Student responses</label>
+          <div class="response-list" id="student-responses">
+            <div class="response-placeholder">Capture or upload a sheet to begin marking the student's answers.</div>
+          </div>
+          <div class="grade-actions">
+            <button class="grade-button" id="grade-button" type="button">Grade answer sheet <span aria-hidden="true">→</span></button>
+            <span class="grade-hint" id="grade-hint">Set the key, add a student, and scan a sheet.</span>
+          </div>
+          <div class="result-card" id="result-card" role="status" aria-live="polite">
+            <div><strong id="result-score"></strong><span id="result-detail"></span></div>
+            <div class="result-percent" id="result-percent"></div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel history-section" aria-labelledby="history-title">
+      <div class="history-heading">
+        <h2 id="history-title">Recent results <span id="history-count">(0)</span></h2>
+        <div class="history-tools">
+          <button class="text-button" id="export-results" type="button">Export CSV</button>
+          <button class="text-button" id="clear-results" type="button">Clear history</button>
+        </div>
+      </div>
+      <div class="history-list" id="history-list"><p class="history-empty">Graded answer sheets will appear here.</p></div>
+    </section>
+  </main>
+  <div class="camera-dialog" id="camera-dialog" role="dialog" aria-modal="true" aria-labelledby="camera-title">
+    <div class="camera-card">
+      <div class="camera-top"><strong id="camera-title">Capture answer sheet</strong><button class="camera-close" id="close-camera" type="button" aria-label="Close camera">×</button></div>
+      <div class="camera-video-wrap"><video id="camera-video" autoplay playsinline aria-label="Live camera preview"></video><div class="camera-error" id="camera-error" hidden></div></div>
+      <div class="camera-controls"><button class="small-button" id="cancel-camera" type="button">Cancel</button><button class="small-button primary" id="take-photo" type="button">Take photo</button></div>
+    </div>
+  </div>
+  <footer class="site-footer">
+    <div class="footer-row">
+      <span class="copyright-logo" aria-label="Copyright">©</span>
+      <img class="profile-picture" src="profile.jpg" alt="Kimberly Y. Sereguilla">
+      <span><span id="copyright-year"></span> <span class="owner-name">Kimberly Y. Sereguilla</span>. All rights reserved.</span>
+    </div>
+  </footer>
+  <script>
+    document.querySelector("#copyright-year").textContent = new Date().getFullYear();
+    const examNames = {
+      "summative-1": "Summative Test 1",
+      "summative-2": "Summative Test 2",
+      "term-exam": "Term Exam"
+    };
+    const examButtons = Array.from(document.querySelectorAll(".exam-option"));
+    const questionCount = document.querySelector("#question-count");
+    const answerKey = document.querySelector("#answer-key");
+    const studentResponses = document.querySelector("#student-responses");
+    const studentName = document.querySelector("#student-name");
+    const gradeButton = document.querySelector("#grade-button");
+    const gradeHint = document.querySelector("#grade-hint");
+    const notice = document.querySelector("#app-notice");
+    const fileInput = document.querySelector("#sheet-file");
+    const preview = document.querySelector("#sheet-preview");
+    const previewWrap = document.querySelector("#preview-wrap");
+    const fileName = document.querySelector("#file-name");
+    const cameraDialog = document.querySelector("#camera-dialog");
+    const cameraVideo = document.querySelector("#camera-video");
+    const cameraError = document.querySelector("#camera-error");
+    const resultCard = document.querySelector("#result-card");
+    let activeExam = "summative-1";
+    let selectedImageUrl = "";
+    let cameraStream = null;
+    let results = loadJson("classscan-results", []);
+    let savedKeys = loadJson("classscan-keys", {});
+    let keys = [];
+    let responses = [];
+
+    function loadJson(key, fallback) {
+      try {
+        const value = localStorage.getItem(key);
+        return value ? JSON.parse(value) : fallback;
+      } catch (error) {
+        console.error(`Unable to read ${key} from local storage.`, error);
+        return fallback;
+      }
+    }
+
+    function saveJson(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+        return true;
+      } catch (error) {
+        console.error(`Unable to save ${key} to local storage.`, error);
+        showNotice("Your browser could not save this data. Check available storage and browser privacy settings.");
+        return false;
+      }
+    }
+
+    function showNotice(message) {
+      notice.textContent = message;
+      notice.classList.add("is-visible");
+    }
+
+    function clearNotice() {
+      notice.textContent = "";
+      notice.classList.remove("is-visible");
+    }
+
+    function renderKey() {
+      const count = Number(questionCount.value);
+      const stored = savedKeys[activeExam];
+      keys = Array.from({ length: count }, (_, index) => stored && stored[index] ? stored[index] : "");
+      responses = Array.from({ length: count }, () => "");
+      answerKey.innerHTML = "";
+      studentResponses.innerHTML = '<div class="response-placeholder">Capture or upload a sheet to begin marking the student\'s answers.</div>';
+      keys.forEach((value, index) => {
+        const row = document.createElement("label");
+        row.className = "answer-row";
+        const number = document.createElement("span");
+        number.className = "question-number";
+        number.textContent = String(index + 1).padStart(2, "0");
+        const select = document.createElement("select");
+        select.className = "answer-select";
+        select.setAttribute("aria-label", `Correct answer for question ${index + 1}`);
+        select.innerHTML = '<option value="">Set key</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option>';
+        select.value = value;
+        select.addEventListener("change", () => {
+          keys[index] = select.value;
+          savedKeys[activeExam] = keys.slice();
+          saveJson("classscan-keys", savedKeys);
+          updateGradeState();
+        });
+        row.append(number, select);
+        answerKey.appendChild(row);
+      });
+      resultCard.classList.remove("is-visible");
+      updateGradeState();
+    }
+
+    function renderResponses() {
+      studentResponses.innerHTML = "";
+      responses.forEach((value, index) => {
+        const row = document.createElement("div");
+        row.className = "response-row";
+        const number = document.createElement("span");
+        number.className = "question-number";
+        number.textContent = `Q${index + 1}`;
+        const choices = document.createElement("div");
+        choices.className = "choice-set";
+        ["A", "B", "C", "D", "—"].forEach((choice) => {
+          const button = document.createElement("button");
+          button.className = `choice-button${choice === "—" ? " is-blank" : ""}${value === choice ? " is-selected" : ""}`;
+          button.type = "button";
+          button.textContent = choice;
+          button.setAttribute("aria-label", `Question ${index + 1}: ${choice === "—" ? "blank" : choice}`);
+          button.setAttribute("aria-pressed", String(value === choice));
+          button.addEventListener("click", () => {
+            responses[index] = choice;
+            renderResponses();
+            resultCard.classList.remove("is-visible");
+          });
+          choices.appendChild(button);
+        });
+        row.append(number, choices);
+        studentResponses.appendChild(row);
+      });
+      updateGradeState();
+    }
+
+    function updateGradeState() {
+      const missingKey = keys.some((answer) => !answer);
+      const ready = Boolean(selectedImageUrl && studentName.value.trim() && !missingKey && responses.length === keys.length && responses.every(Boolean));
+      gradeButton.disabled = !ready;
+      if (!selectedImageUrl) gradeHint.textContent = "Capture or upload a sheet to begin.";
+      else if (!studentName.value.trim()) gradeHint.textContent = "Enter the student's name.";
+      else if (missingKey) gradeHint.textContent = "Complete every answer in the key.";
+      else if (responses.some((answer) => !answer)) gradeHint.textContent = "Mark each response (use — for blank).";
+      else gradeHint.textContent = "Ready to grade.";
+    }
+
+    function setImage(file) {
+      clearNotice();
+      if (!file || !file.type.startsWith("image/")) {
+        showNotice("Choose a supported image file to scan (such as JPG, PNG, or WEBP).");
+        return;
+      }
+      if (selectedImageUrl) URL.revokeObjectURL(selectedImageUrl);
+      selectedImageUrl = URL.createObjectURL(file);
+      preview.src = selectedImageUrl;
+      previewWrap.classList.add("is-visible");
+      fileName.textContent = file.name || "Camera capture";
+      responses = Array.from({ length: keys.length }, () => "");
+      renderResponses();
+      resultCard.classList.remove("is-visible");
+      updateGradeState();
+    }
+
+    function renderHistory() {
+      const historyList = document.querySelector("#history-list");
+      document.querySelector("#history-count").textContent = `(${results.length})`;
+      historyList.innerHTML = "";
+      if (!results.length) {
+        historyList.innerHTML = '<p class="history-empty">Graded answer sheets will appear here.</p>';
+        return;
+      }
+      results.slice(0, 8).forEach((result) => {
+        const item = document.createElement("div");
+        item.className = "history-item";
+        const student = document.createElement("div");
+        const studentLabel = document.createElement("div");
+        studentLabel.className = "history-student";
+        studentLabel.textContent = result.name;
+        const examLabel = document.createElement("div");
+        examLabel.className = "history-exam";
+        examLabel.textContent = result.exam;
+        student.append(studentLabel, examLabel);
+        const score = document.createElement("span");
+        score.className = "history-score";
+        score.textContent = `${result.score} / ${result.total}`;
+        const date = document.createElement("span");
+        date.className = "history-date";
+        date.textContent = new Date(result.date).toLocaleString();
+        const badge = document.createElement("span");
+        badge.className = "score-badge";
+        badge.textContent = `${result.percent}%`;
+        item.append(student, score, date, badge);
+        historyList.appendChild(item);
+      });
+    }
+
+    examButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        activeExam = button.dataset.exam;
+        examButtons.forEach((option) => {
+          const selected = option === button;
+          option.classList.toggle("is-selected", selected);
+          option.setAttribute("aria-pressed", String(selected));
+        });
+        clearNotice();
+        renderKey();
+        if (selectedImageUrl) renderResponses();
+      });
+    });
+
+    questionCount.addEventListener("change", renderKey);
+    studentName.addEventListener("input", updateGradeState);
+    document.querySelector("#choose-file").addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", () => {
+      if (fileInput.files.length) setImage(fileInput.files[0]);
+      fileInput.value = "";
+    });
+    document.querySelector("#remove-image").addEventListener("click", () => {
+      if (selectedImageUrl) URL.revokeObjectURL(selectedImageUrl);
+      selectedImageUrl = "";
+      preview.removeAttribute("src");
+      previewWrap.classList.remove("is-visible");
+      fileName.textContent = "";
+      responses = Array.from({ length: keys.length }, () => "");
+      studentResponses.innerHTML = '<div class="response-placeholder">Capture or upload a sheet to begin marking the student\'s answers.</div>';
+      resultCard.classList.remove("is-visible");
+      updateGradeState();
+    });
+
+    const uploadBox = document.querySelector("#upload-box");
+    uploadBox.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      uploadBox.classList.add("is-dragging");
+    });
+    uploadBox.addEventListener("dragleave", () => uploadBox.classList.remove("is-dragging"));
+    uploadBox.addEventListener("drop", (event) => {
+      event.preventDefault();
+      uploadBox.classList.remove("is-dragging");
+      if (event.dataTransfer.files.length) setImage(event.dataTransfer.files[0]);
+    });
+
+    async function openCamera() {
+      clearNotice();
+      cameraError.hidden = true;
+      cameraError.textContent = "";
+      cameraVideo.hidden = false;
+      cameraDialog.classList.add("is-open");
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        cameraVideo.hidden = true;
+        cameraError.hidden = false;
+        cameraError.textContent = "Camera access is not available in this browser or page context. Upload a photo instead.";
+        return;
+      }
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+        cameraVideo.srcObject = cameraStream;
+      } catch (error) {
+        console.error("Unable to start the camera.", error);
+        cameraVideo.hidden = true;
+        cameraError.hidden = false;
+        cameraError.textContent = "Could not access the camera. Allow camera permission or upload a photo instead.";
+      }
+    }
+
+    function closeCamera() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach((track) => track.stop());
+        cameraStream = null;
+      }
+      cameraVideo.srcObject = null;
+      cameraDialog.classList.remove("is-open");
+    }
+
+    document.querySelector("#open-camera").addEventListener("click", openCamera);
+    document.querySelector("#close-camera").addEventListener("click", closeCamera);
+    document.querySelector("#cancel-camera").addEventListener("click", closeCamera);
+    cameraDialog.addEventListener("click", (event) => {
+      if (event.target === cameraDialog) closeCamera();
+    });
+    document.querySelector("#take-photo").addEventListener("click", () => {
+      if (!cameraStream || !cameraVideo.videoWidth) {
+        cameraError.hidden = false;
+        cameraVideo.hidden = true;
+        cameraError.textContent = "The camera is not ready yet. Wait a moment, or upload a photo instead.";
+        return;
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = cameraVideo.videoWidth;
+      canvas.height = cameraVideo.videoHeight;
+      canvas.getContext("2d").drawImage(cameraVideo, 0, 0);
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          showNotice("The camera image could not be captured. Please try again or upload an image.");
+          closeCamera();
+          return;
+        }
+        setImage(new File([blob], `answer-sheet-${Date.now()}.jpg`, { type: "image/jpeg" }));
+        closeCamera();
+      }, "image/jpeg", 0.92);
+    });
+
+    gradeButton.addEventListener("click", () => {
+      clearNotice();
+      if (gradeButton.disabled) return;
+      const score = responses.reduce((total, response, index) => total + (response === keys[index] ? 1 : 0), 0);
+      const result = {
+        name: studentName.value.trim(),
+        exam: examNames[activeExam],
+        score,
+        total: keys.length,
+        percent: Math.round((score / keys.length) * 100),
+        date: new Date().toISOString()
+      };
+      results.unshift(result);
+      results = results.slice(0, 100);
+      saveJson("classscan-results", results);
+      renderHistory();
+      document.querySelector("#result-score").textContent = `${score} / ${keys.length}`;
+      document.querySelector("#result-detail").textContent = `${result.name} · ${result.exam}`;
+      document.querySelector("#result-percent").textContent = `${result.percent}%`;
+      resultCard.classList.add("is-visible");
+    });
+
+    document.querySelector("#export-results").addEventListener("click", () => {
+      if (!results.length) {
+        showNotice("There are no graded results to export yet.");
+        return;
+      }
+      const rows = [["Student", "Exam", "Score", "Total", "Percent", "Date"], ...results.map((result) => [result.name, result.exam, result.score, result.total, `${result.percent}%`, new Date(result.date).toLocaleString()])];
+      const csv = rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\\r\\n");
+      const link = document.createElement("a");
+      const csvUrl = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      link.href = csvUrl;
+      link.download = "classscan-results.csv";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(csvUrl), 1000);
+    });
+
+    document.querySelector("#clear-results").addEventListener("click", () => {
+      if (!results.length) return;
+      if (!window.confirm("Clear all saved scan results from this browser?")) return;
+      results = [];
+      if (saveJson("classscan-results", results)) renderHistory();
+    });
+
+    renderKey();
+    renderHistory();
+  </script>
+</body>
+</html>

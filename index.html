@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f6f1">
-  <meta name="description" content="Capture multiple-choice answer sheets, mark responses, and grade classroom exams.">
+  <meta name="description" content="Print a scanner-ready bubble answer sheet, scan student responses in your browser, and grade classroom exams automatically.">
   <title>ExamScanner — Multiple-choice exam scanner</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -256,12 +256,16 @@
     .setup-row .field-label { margin-top: 0; }
     .count-field { width: 145px; flex: 0 0 auto; }
     .help-copy { margin: 0 0 13px; color: #7b877e; font-size: 10px; line-height: 1.5; }
+    .scan-status { display: none; margin: 11px 0 0; padding: 10px 12px; border: 1px solid #dfe8dc; border-radius: 7px; background: #f5faf3; color: #42644b; font-size: 10px; line-height: 1.5; }
+    .scan-status.is-visible { display: block; }
+    .scan-status.is-error { border-color: #f0d7b5; background: #fff8ee; color: #865923; }
     .answer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 10px; max-height: 266px; overflow: auto; padding: 1px 3px 1px 1px; }
     .answer-row { min-width: 0; display: flex; align-items: center; gap: 8px; }
     .question-number { width: 20px; flex: 0 0 auto; color: #849087; font-size: 9px; font-weight: 700; }
     .answer-select { width: 100%; height: 30px; padding: 0 8px; border: 1px solid #e0e6de; border-radius: 5px; background: #fff; color: #2d4235; font-size: 10px; }
     .response-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 255px; overflow: auto; padding: 1px 3px 1px 1px; }
     .response-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 35px; padding: 4px 7px; border: 1px solid #edf0eb; border-radius: 6px; }
+    .response-row.needs-review { border-color: #e8b56e; background: #fff8ed; }
     .response-row .question-number { width: auto; color: #66756a; }
     .choice-set { display: flex; gap: 3px; }
     .choice-button { width: 25px; height: 25px; padding: 0; border: 1px solid #e2e8e0; border-radius: 5px; background: #fff; color: #738077; cursor: pointer; font-size: 9px; font-weight: 700; }
@@ -328,6 +332,7 @@
       .page-intro h1 { font-size: 34px; }
       .exam-picker { grid-template-columns: 1fr; gap: 8px; }
       .exam-option { min-height: 62px; }
+      .setup-row { align-items: stretch; flex-direction: column; }
       .panel-heading, .panel-body { padding-inline: 14px; }
       .answer-grid, .response-list { grid-template-columns: 1fr 1fr; gap: 6px; }
       .grade-actions { align-items: stretch; flex-direction: column; }
@@ -355,7 +360,7 @@
       <div>
         <p class="eyebrow">Teacher workspace</p>
         <h1>Answer sheet scanner</h1>
-        <p>Capture a multiple-choice sheet, check the marked answers, and get an instant score.</p>
+        <p>Print a scanner-ready answer sheet, capture the student's marked bubbles, and get an automatic score.</p>
       </div>
     </section>
 
@@ -388,7 +393,7 @@
           <div class="upload-box" id="upload-box">
             <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h3l1.5-2h7L17 7h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
             <strong>Take a photo or choose a file</strong>
-            <p>Use a clear, well-lit image of the answer sheet</p>
+            <p>Keep the sheet upright, well-lit, and all four corner squares in view</p>
             <div class="upload-actions">
               <button class="small-button primary" id="open-camera" type="button">Open camera</button>
               <button class="small-button" id="choose-file" type="button">Upload image</button>
@@ -400,6 +405,7 @@
             <img id="sheet-preview" alt="Preview of the answer sheet to grade">
             <button class="preview-remove" id="remove-image" type="button" aria-label="Remove answer sheet image">×</button>
           </div>
+          <p class="scan-status" id="scan-status" role="status" aria-live="polite"></p>
           <label class="field-label" for="student-name">Student name</label>
           <input class="text-input" id="student-name" type="text" autocomplete="name" placeholder="Enter the student's name">
           <p class="privacy-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> Images are processed in your browser and are not uploaded.</p>
@@ -424,13 +430,14 @@
                 <option value="60">60 questions</option>
               </select>
             </div>
+            <button class="small-button" id="print-sheet" type="button">Print answer sheet</button>
           </div>
-          <p class="help-copy">Enter the correct answers for this exam. Then review each response from the captured sheet. Choose — for a blank answer.</p>
+          <p class="help-copy">Print this answer sheet for students. Set the answer key, then scan a completed sheet. Detected answers are filled in automatically; check any highlighted responses before grading.</p>
           <label class="field-label" for="answer-key">Answer key</label>
           <div class="answer-grid" id="answer-key" aria-label="Correct answers"></div>
           <label class="field-label" for="student-responses">Student responses</label>
           <div class="response-list" id="student-responses">
-            <div class="response-placeholder">Capture or upload a sheet to begin marking the student's answers.</div>
+            <div class="response-placeholder">Scan a completed scanner-ready answer sheet to detect responses.</div>
           </div>
           <div class="grade-actions">
             <button class="grade-button" id="grade-button" type="button">Grade answer sheet <span aria-hidden="true">→</span></button>
@@ -484,6 +491,8 @@
     const gradeButton = document.querySelector("#grade-button");
     const gradeHint = document.querySelector("#grade-hint");
     const notice = document.querySelector("#app-notice");
+    const scanStatus = document.querySelector("#scan-status");
+    const printSheetButton = document.querySelector("#print-sheet");
     const fileInput = document.querySelector("#sheet-file");
     const preview = document.querySelector("#sheet-preview");
     const previewWrap = document.querySelector("#preview-wrap");
@@ -492,13 +501,29 @@
     const cameraVideo = document.querySelector("#camera-video");
     const cameraError = document.querySelector("#camera-error");
     const resultCard = document.querySelector("#result-card");
+    const LETTERS = ["A", "B", "C", "D"];
+    const SHEET_LAYOUT = {
+      widthMm: 210,
+      heightMm: 297,
+      markerCentersMm: [{ x: 12, y: 12 }, { x: 198, y: 12 }, { x: 198, y: 285 }, { x: 12, y: 285 }],
+      columnStartsMm: [13, 77, 141],
+      bubbleOffsetsMm: [22, 30, 38, 46],
+      firstRowTopMm: 56,
+      rowStepMm: 10.8,
+      bubbleCenterOffsetMm: 4.5,
+      bubbleRadiusMm: 1.5
+    };
     let activeExam = "summative-1";
     let selectedImageUrl = "";
+    let selectedImageFile = null;
     let cameraStream = null;
     let results = loadJson("classscan-results", []);
     let savedKeys = loadJson("classscan-keys", {});
     let keys = [];
     let responses = [];
+    let uncertainResponses = new Set();
+    let scanSequence = 0;
+    let isScanning = false;
 
     function loadJson(key, fallback) {
       try {
@@ -536,8 +561,9 @@
       const stored = savedKeys[activeExam];
       keys = Array.from({ length: count }, (_, index) => stored && stored[index] ? stored[index] : "");
       responses = Array.from({ length: count }, () => "");
+      uncertainResponses = new Set();
       answerKey.innerHTML = "";
-      studentResponses.innerHTML = '<div class="response-placeholder">Capture or upload a sheet to begin marking the student\'s answers.</div>';
+      studentResponses.innerHTML = '<div class="response-placeholder">Scan a completed scanner-ready answer sheet to detect responses.</div>';
       keys.forEach((value, index) => {
         const row = document.createElement("label");
         row.className = "answer-row";
@@ -566,7 +592,7 @@
       studentResponses.innerHTML = "";
       responses.forEach((value, index) => {
         const row = document.createElement("div");
-        row.className = "response-row";
+        row.className = `response-row${uncertainResponses.has(index) ? " needs-review" : ""}`;
         const number = document.createElement("span");
         number.className = "question-number";
         number.textContent = `Q${index + 1}`;
@@ -581,6 +607,7 @@
           button.setAttribute("aria-pressed", String(value === choice));
           button.addEventListener("click", () => {
             responses[index] = choice;
+            uncertainResponses.delete(index);
             renderResponses();
             resultCard.classList.remove("is-visible");
           });
@@ -594,11 +621,13 @@
 
     function updateGradeState() {
       const missingKey = keys.some((answer) => !answer);
-      const ready = Boolean(selectedImageUrl && studentName.value.trim() && !missingKey && responses.length === keys.length && responses.every(Boolean));
+      const ready = Boolean(selectedImageUrl && studentName.value.trim() && !missingKey && !isScanning && !uncertainResponses.size && responses.length === keys.length && responses.every(Boolean));
       gradeButton.disabled = !ready;
-      if (!selectedImageUrl) gradeHint.textContent = "Capture or upload a sheet to begin.";
+      if (!selectedImageUrl) gradeHint.textContent = "Print the scanner-ready sheet, then capture or upload it.";
+      else if (isScanning) gradeHint.textContent = "Reading marked bubbles…";
       else if (!studentName.value.trim()) gradeHint.textContent = "Enter the student's name.";
       else if (missingKey) gradeHint.textContent = "Complete every answer in the key.";
+      else if (uncertainResponses.size) gradeHint.textContent = `Review ${uncertainResponses.size} unclear response${uncertainResponses.size === 1 ? "" : "s"} before grading.`;
       else if (responses.some((answer) => !answer)) gradeHint.textContent = "Mark each response (use — for blank).";
       else gradeHint.textContent = "Ready to grade.";
     }
@@ -611,13 +640,308 @@
       }
       if (selectedImageUrl) URL.revokeObjectURL(selectedImageUrl);
       selectedImageUrl = URL.createObjectURL(file);
+      selectedImageFile = file;
       preview.src = selectedImageUrl;
       previewWrap.classList.add("is-visible");
       fileName.textContent = file.name || "Camera capture";
       responses = Array.from({ length: keys.length }, () => "");
+      uncertainResponses = new Set();
       renderResponses();
       resultCard.classList.remove("is-visible");
+      clearScanStatus();
       updateGradeState();
+      scanAnswerSheet(file);
+    }
+
+    function setScanStatus(message, isError) {
+      scanStatus.textContent = message;
+      scanStatus.classList.add("is-visible");
+      scanStatus.classList.toggle("is-error", Boolean(isError));
+    }
+
+    function clearScanStatus() {
+      scanStatus.textContent = "";
+      scanStatus.classList.remove("is-visible", "is-error");
+    }
+
+    function getBubbleCenter(questionIndex, choiceIndex) {
+      const column = Math.floor(questionIndex / 20);
+      const row = questionIndex % 20;
+      return {
+        x: SHEET_LAYOUT.columnStartsMm[column] + SHEET_LAYOUT.bubbleOffsetsMm[choiceIndex] + 2.5,
+        y: SHEET_LAYOUT.firstRowTopMm + row * SHEET_LAYOUT.rowStepMm + SHEET_LAYOUT.bubbleCenterOffsetMm
+      };
+    }
+
+    function printAnswerSheet() {
+      const count = Number(questionCount.value);
+      const columns = SHEET_LAYOUT.columnStartsMm;
+      const questionMarkup = Array.from({ length: count }, (_, index) => {
+        const column = Math.floor(index / 20);
+        const row = index % 20;
+        const top = SHEET_LAYOUT.firstRowTopMm + row * SHEET_LAYOUT.rowStepMm;
+        const options = LETTERS.map((letter, choiceIndex) =>
+          `<span class="sheet-option" style="left:${SHEET_LAYOUT.bubbleOffsetsMm[choiceIndex]}mm"><span class="sheet-letter">${letter}</span><span class="sheet-bubble"></span></span>`
+        ).join("");
+        return `<div class="sheet-question" style="left:${columns[column]}mm;top:${top}mm"><span class="sheet-number">${index + 1}.</span>${options}</div>`;
+      }).join("");
+      const printWindow = window.open("", "_blank");
+      if (!printWindow) {
+        showNotice("Allow pop-ups for this site to print the scanner-ready answer sheet.");
+        return;
+      }
+      printWindow.document.write(`<!doctype html>
+        <html lang="en"><head><meta charset="utf-8"><title>Answer Sheet</title>
+        <style>
+          @page { size: A4 portrait; margin: 0; }
+          * { box-sizing: border-box; }
+          html, body { width: 210mm; height: 297mm; margin: 0; background: #fff; color: #111; font-family: Arial, sans-serif; }
+          .sheet { position: relative; width: 210mm; height: 297mm; overflow: hidden; background: #fff; }
+          .marker { position: absolute; width: 8mm; height: 8mm; background: #000; }
+          .marker.tl { top: 8mm; left: 8mm; } .marker.tr { top: 8mm; right: 8mm; }
+          .marker.br { right: 8mm; bottom: 8mm; } .marker.bl { bottom: 8mm; left: 8mm; }
+          .marker.tl::after { position: absolute; top: 2mm; left: 2mm; width: 4mm; height: 4mm; background: #fff; content: ""; }
+          h1 { position: absolute; top: 19mm; left: 20mm; margin: 0; font-size: 19pt; }
+          .exam { position: absolute; top: 29mm; left: 20mm; font-size: 10pt; font-weight: bold; }
+          .name { position: absolute; top: 37mm; left: 20mm; right: 20mm; font-size: 9pt; }
+          .name-line { display: inline-block; width: 115mm; height: 5mm; margin-left: 3mm; border-bottom: 1px solid #222; vertical-align: bottom; }
+          .instructions { position: absolute; top: 47mm; left: 20mm; font-size: 8pt; }
+          .sheet-question { position: absolute; width: 60mm; height: 8mm; }
+          .sheet-number { position: absolute; top: 2mm; left: 0; width: 17mm; font-size: 9pt; font-weight: bold; }
+          .sheet-option { position: absolute; top: 0; width: 5mm; height: 8mm; }
+          .sheet-letter { position: absolute; top: 0; left: 0; width: 5mm; font-size: 6.5pt; text-align: center; }
+          .sheet-bubble { position: absolute; top: 2mm; left: 0; width: 5mm; height: 5mm; border: 1.1pt solid #111; border-radius: 50%; }
+          .footer { position: absolute; bottom: 9mm; left: 20mm; color: #555; font-size: 7pt; }
+          @media screen { body { margin: 10mm auto; box-shadow: 0 0 8px #aaa; } }
+        </style></head><body><main class="sheet">
+          <span class="marker tl"></span><span class="marker tr"></span><span class="marker br"></span><span class="marker bl"></span>
+          <h1>Student Answer Sheet</h1>
+          <div class="exam">${examNames[activeExam]} · ${count} questions</div>
+          <div class="name">Student name:<span class="name-line"></span></div>
+          <div class="instructions">Fill one bubble per question using a dark pen or pencil. Keep all four black corner squares visible.</div>
+          ${questionMarkup}
+          <div class="footer">Scan this sheet with the Exam Scanner. If you change an answer, erase the original mark completely.</div>
+        </main></body></html>`);
+      printWindow.document.close();
+      setTimeout(() => {
+        printWindow.focus();
+        printWindow.print();
+      }, 300);
+    }
+
+    function solveLinearSystem(matrix) {
+      const size = matrix.length;
+      for (let column = 0; column < size; column += 1) {
+        let pivot = column;
+        for (let row = column + 1; row < size; row += 1) {
+          if (Math.abs(matrix[row][column]) > Math.abs(matrix[pivot][column])) pivot = row;
+        }
+        if (Math.abs(matrix[pivot][column]) < 1e-10) throw new Error("The answer sheet is too distorted to read. Try taking a straighter photo.");
+        [matrix[column], matrix[pivot]] = [matrix[pivot], matrix[column]];
+        const divisor = matrix[column][column];
+        for (let entry = column; entry <= size; entry += 1) matrix[column][entry] /= divisor;
+        for (let row = 0; row < size; row += 1) {
+          if (row === column) continue;
+          const factor = matrix[row][column];
+          for (let entry = column; entry <= size; entry += 1) matrix[row][entry] -= factor * matrix[column][entry];
+        }
+      }
+      return matrix.map((row) => row[size]);
+    }
+
+    function createPerspectiveTransform(sourcePoints, destinationPoints) {
+      const equations = [];
+      sourcePoints.forEach((source, index) => {
+        const destination = destinationPoints[index];
+        equations.push([source.x, source.y, 1, 0, 0, 0, -destination.x * source.x, -destination.x * source.y, destination.x]);
+        equations.push([0, 0, 0, source.x, source.y, 1, -destination.y * source.x, -destination.y * source.y, destination.y]);
+      });
+      const [a, b, c, d, e, f, g, h] = solveLinearSystem(equations);
+      return (x, y) => {
+        const divisor = g * x + h * y + 1;
+        if (Math.abs(divisor) < 1e-10) return null;
+        return { x: (a * x + b * y + c) / divisor, y: (d * x + e * y + f) / divisor };
+      };
+    }
+
+    function findRegistrationMarkers(imageData, width, height) {
+      const total = width * height;
+      const visited = new Uint8Array(total);
+      const queue = new Int32Array(total);
+      const threshold = 105;
+      const minimumSize = Math.max(12, Math.round(Math.min(width, height) * 0.018));
+      const maximumSize = Math.round(Math.min(width, height) * 0.09);
+      const candidates = [];
+      const isDark = (index) => {
+        const offset = index * 4;
+        return (imageData.data[offset] * 299 + imageData.data[offset + 1] * 587 + imageData.data[offset + 2] * 114) / 1000 < threshold;
+      };
+
+      for (let start = 0; start < total; start += 1) {
+        if (visited[start]) continue;
+        visited[start] = 1;
+        if (!isDark(start)) continue;
+        let head = 0;
+        let tail = 0;
+        queue[tail++] = start;
+        let minX = width;
+        let minY = height;
+        let maxX = -1;
+        let maxY = -1;
+        const addNeighbor = (neighbor) => {
+          if (visited[neighbor]) return;
+          visited[neighbor] = 1;
+          if (isDark(neighbor)) queue[tail++] = neighbor;
+        };
+        while (head < tail) {
+          const pixel = queue[head++];
+          const x = pixel % width;
+          const y = Math.floor(pixel / width);
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+          if (x > 0) addNeighbor(pixel - 1);
+          if (x + 1 < width) addNeighbor(pixel + 1);
+          if (y > 0) addNeighbor(pixel - width);
+          if (y + 1 < height) addNeighbor(pixel + width);
+        }
+        const boxWidth = maxX - minX + 1;
+        const boxHeight = maxY - minY + 1;
+        const sizeRatio = boxWidth / boxHeight;
+        const density = tail / (boxWidth * boxHeight);
+        if (boxWidth < minimumSize || boxHeight < minimumSize || boxWidth > maximumSize || boxHeight > maximumSize) continue;
+        if (sizeRatio < 0.72 || sizeRatio > 1.38 || density < 0.48) continue;
+        candidates.push({ x: (minX + maxX + 1) / 2, y: (minY + maxY + 1) / 2, density });
+      }
+
+      const expected = SHEET_LAYOUT.markerCentersMm.map((point) => ({
+        x: point.x / SHEET_LAYOUT.widthMm,
+        y: point.y / SHEET_LAYOUT.heightMm
+      }));
+      const used = new Set();
+      const selected = expected.map((target) => {
+        let bestIndex = -1;
+        let bestDistance = Infinity;
+        candidates.forEach((candidate, index) => {
+          if (used.has(index)) return;
+          const distance = Math.hypot(candidate.x / width - target.x, candidate.y / height - target.y);
+          if (distance < bestDistance) {
+            bestDistance = distance;
+            bestIndex = index;
+          }
+        });
+        if (bestIndex < 0 || bestDistance > 0.32) {
+          const distance = Number.isFinite(bestDistance) ? ` The closest mark was ${Math.round(bestDistance * 100)}% from its expected corner.` : "";
+          throw new Error(`I couldn't find all four black alignment squares.${distance} Use the printable answer sheet and keep the full page in view.`);
+        }
+        used.add(bestIndex);
+        return candidates[bestIndex];
+      });
+      const orientationMarkers = selected.filter((marker) => marker.density < 0.82);
+      if (orientationMarkers.length !== 1) {
+        throw new Error("I couldn't identify the top of the answer sheet. Use the printable sheet and keep it upright in the photo.");
+      }
+      const center = selected.reduce((point, marker) => ({ x: point.x + marker.x / 4, y: point.y + marker.y / 4 }), { x: 0, y: 0 });
+      selected.sort((first, second) =>
+        Math.atan2(first.y - center.y, first.x - center.x) - Math.atan2(second.y - center.y, second.x - center.x)
+      );
+      const topLeftIndex = selected.indexOf(orientationMarkers[0]);
+      const ordered = Array.from({ length: 4 }, (_, index) => selected[(topLeftIndex + index) % 4]);
+      if (Math.abs(ordered[0].x - ordered[1].x) < width * 0.25 || Math.abs(ordered[0].y - ordered[3].y) < height * 0.25) {
+        throw new Error("The alignment squares are too close together. Make sure the full answer sheet is visible and upright.");
+      }
+      return ordered;
+    }
+
+    function measureBubbleFill(imageData, width, height, transform, center) {
+      let dark = 0;
+      let samples = 0;
+      const steps = 4;
+      for (let row = -steps; row <= steps; row += 1) {
+        for (let column = -steps; column <= steps; column += 1) {
+          const dx = (column / steps) * SHEET_LAYOUT.bubbleRadiusMm;
+          const dy = (row / steps) * SHEET_LAYOUT.bubbleRadiusMm;
+          if (dx * dx + dy * dy > SHEET_LAYOUT.bubbleRadiusMm * SHEET_LAYOUT.bubbleRadiusMm) continue;
+          const point = transform((center.x + dx) / SHEET_LAYOUT.widthMm, (center.y + dy) / SHEET_LAYOUT.heightMm);
+          if (!point) continue;
+          const x = Math.round(point.x);
+          const y = Math.round(point.y);
+          if (x < 0 || x >= width || y < 0 || y >= height) continue;
+          const offset = (y * width + x) * 4;
+          const gray = (imageData.data[offset] * 299 + imageData.data[offset + 1] * 587 + imageData.data[offset + 2] * 114) / 1000;
+          if (gray < 155) dark += 1;
+          samples += 1;
+        }
+      }
+      return samples ? dark / samples : 0;
+    }
+
+    async function scanAnswerSheet(file) {
+      const sequence = ++scanSequence;
+      const questionTotal = keys.length;
+      let bitmap;
+      isScanning = true;
+      setScanStatus("Scanning the answer sheet…", false);
+      updateGradeState();
+      try {
+        if (typeof window.createImageBitmap !== "function") throw new Error("This browser can't read scanned images. Try an up-to-date version of Chrome, Edge, or Firefox.");
+        bitmap = await window.createImageBitmap(file);
+        if (sequence !== scanSequence) return;
+        const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+        const width = Math.max(1, Math.round(bitmap.width * scale));
+        const height = Math.max(1, Math.round(bitmap.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        if (!context) throw new Error("The browser couldn't prepare the scan image. Try another image or browser.");
+        context.drawImage(bitmap, 0, 0, width, height);
+        const imageData = context.getImageData(0, 0, width, height);
+        const observedMarkers = findRegistrationMarkers(imageData, width, height);
+        const sourceMarkers = SHEET_LAYOUT.markerCentersMm.map((point) => ({
+          x: point.x / SHEET_LAYOUT.widthMm,
+          y: point.y / SHEET_LAYOUT.heightMm
+        }));
+        const transform = createPerspectiveTransform(sourceMarkers, observedMarkers);
+        const nextResponses = [];
+        const needsReview = new Set();
+        for (let question = 0; question < questionTotal; question += 1) {
+          const ratios = LETTERS.map((_, choice) =>
+            measureBubbleFill(imageData, width, height, transform, getBubbleCenter(question, choice))
+          );
+          const sorted = ratios.slice().sort((a, b) => b - a);
+          const marked = ratios.map((ratio, index) => ratio >= 0.2 ? index : -1).filter((index) => index >= 0);
+          if (marked.length === 1 && sorted[0] >= 0.2 && sorted[1] < 0.14) {
+            nextResponses.push(LETTERS[marked[0]]);
+          } else if (sorted[0] < 0.08) {
+            nextResponses.push("—");
+          } else {
+            nextResponses.push("");
+            needsReview.add(question);
+          }
+        }
+        if (sequence !== scanSequence) return;
+        responses = nextResponses;
+        uncertainResponses = needsReview;
+        isScanning = false;
+        renderResponses();
+        if (needsReview.size) {
+          setScanStatus(`Detected ${questionTotal - needsReview.size} of ${questionTotal} answers. Check the highlighted questions and tap the correct bubbles before grading.`, false);
+        } else {
+          setScanStatus(`All ${questionTotal} answers were detected. Review the responses, enter the student's name, and grade.`, false);
+        }
+      } catch (error) {
+        if (sequence !== scanSequence) return;
+        console.error("Unable to scan the answer sheet.", error);
+        responses = Array.from({ length: questionTotal }, () => "");
+        uncertainResponses = new Set(Array.from({ length: questionTotal }, (_, index) => index));
+        isScanning = false;
+        renderResponses();
+        setScanStatus(error.message || "The answer sheet could not be scanned. Try another photo.", true);
+      } finally {
+        if (bitmap && typeof bitmap.close === "function") bitmap.close();
+      }
     }
 
     function renderHistory() {
@@ -663,24 +987,33 @@
         });
         clearNotice();
         renderKey();
-        if (selectedImageUrl) renderResponses();
+        if (selectedImageFile) scanAnswerSheet(selectedImageFile);
       });
     });
 
-    questionCount.addEventListener("change", renderKey);
+    questionCount.addEventListener("change", () => {
+      renderKey();
+      if (selectedImageFile) scanAnswerSheet(selectedImageFile);
+    });
     studentName.addEventListener("input", updateGradeState);
+    printSheetButton.addEventListener("click", printAnswerSheet);
     document.querySelector("#choose-file").addEventListener("click", () => fileInput.click());
     fileInput.addEventListener("change", () => {
       if (fileInput.files.length) setImage(fileInput.files[0]);
       fileInput.value = "";
     });
     document.querySelector("#remove-image").addEventListener("click", () => {
+      scanSequence += 1;
+      isScanning = false;
       if (selectedImageUrl) URL.revokeObjectURL(selectedImageUrl);
       selectedImageUrl = "";
+      selectedImageFile = null;
       preview.removeAttribute("src");
       previewWrap.classList.remove("is-visible");
       fileName.textContent = "";
+      clearScanStatus();
       responses = Array.from({ length: keys.length }, () => "");
+      uncertainResponses = new Set();
       studentResponses.innerHTML = '<div class="response-placeholder">Capture or upload a sheet to begin marking the student\'s answers.</div>';
       resultCard.classList.remove("is-visible");
       updateGradeState();

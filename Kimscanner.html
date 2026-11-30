@@ -223,7 +223,7 @@
     .subject-choice:hover { border-color: #8eaa91; background: #f7faf6; }
     .subject-choice.is-selected { border-color: #36714a; background: #edf5eb; color: #285d3b; }
     .subject-hint { margin: 9px 0 0; color: #7d897f; font-size: 10px; line-height: 1.5; }
-    .exam-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+    .exam-picker { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 18px; }
     .exam-option { position: relative; display: flex; align-items: center; gap: 12px; min-height: 74px; padding: 14px 16px; border: 1px solid #dfe5dc; border-radius: 10px; background: #fff; color: #263b2f; cursor: pointer; text-align: left; transition: border-color .16s, background .16s, box-shadow .16s; }
     .exam-option:hover { border-color: #9eb5a3; }
     .exam-option.is-selected { border-color: #38734e; background: #f2f8f2; box-shadow: 0 0 0 2px rgba(56,115,78,.1); }
@@ -381,7 +381,7 @@
       <form class="subject-form" id="subject-form">
         <div>
           <label class="field-label" for="subject-name-input">Add a subject to organize results</label>
-          <input class="text-input" id="subject-name-input" type="text" maxlength="80" autocomplete="off" placeholder="e.g. Mathematics">
+          <input class="text-input" id="subject-name-input" type="text" maxlength="80" autocomplete="off" placeholder="e.g. Life and Career Skills">
         </div>
         <button class="small-button primary" type="submit">Add subject</button>
       </form>
@@ -392,15 +392,7 @@
     <section aria-labelledby="exam-type-heading">
       <h2 id="exam-type-heading" class="sr-only">Choose exam type</h2>
       <div class="exam-picker" role="group" aria-label="Exam type">
-        <button class="exam-option is-selected" type="button" data-exam="summative-1" aria-pressed="true">
-          <span class="exam-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v5h5M10 12h6M10 16h6"/></svg></span>
-          <span><strong>Summative Test 1</strong><small>Multiple choice</small></span><span class="checkmark" aria-hidden="true">✓</span>
-        </button>
-        <button class="exam-option" type="button" data-exam="summative-2" aria-pressed="false">
-          <span class="exam-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v5h5M10 12h6M10 16h6"/></svg></span>
-          <span><strong>Summative Test 2</strong><small>Multiple choice</small></span><span class="checkmark" aria-hidden="true">✓</span>
-        </button>
-        <button class="exam-option" type="button" data-exam="term-exam" aria-pressed="false">
+        <button class="exam-option is-selected" type="button" data-exam="term-exam" aria-pressed="true">
           <span class="exam-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h16v16H4zM8 3v4m8-4v4M4 10h16"/><path d="m8 15 2 2 5-5"/></svg></span>
           <span><strong>Term Exam</strong><small>Multiple choice</small></span><span class="checkmark" aria-hidden="true">✓</span>
         </button>
@@ -447,8 +439,6 @@
             <div>
               <label class="field-label" for="question-count">Number of questions</label>
               <select class="select-input count-field" id="question-count">
-                <option value="10">10 questions</option>
-                <option value="20">20 questions</option>
                 <option value="30">30 questions</option>
                 <option value="40">40 questions</option>
                 <option value="50">50 questions</option>
@@ -504,8 +494,6 @@
   <script>
     document.querySelector("#copyright-year").textContent = new Date().getFullYear();
     const examNames = {
-      "summative-1": "Summative Test 1",
-      "summative-2": "Summative Test 2",
       "term-exam": "Term Exam"
     };
     const examButtons = Array.from(document.querySelectorAll(".exam-option"));
@@ -541,7 +529,7 @@
       rowStepMm: 10.8,
       bubbleCenterOffsetMm: 4.5
     };
-    let activeExam = "summative-1";
+    let activeExam = "term-exam";
     let selectedImageUrl = "";
     let selectedImageFile = null;
     let cameraStream = null;
@@ -552,6 +540,13 @@
     subjects = Array.from(new Set(subjects.filter((subject) => typeof subject === "string").map((subject) => subject.trim()).filter(Boolean)));
     let activeSubject = loadJson("classscan-active-subject", "");
     if (typeof activeSubject !== "string" || !subjects.includes(activeSubject)) activeSubject = "";
+    if (subjects.length && Array.isArray(savedKeys["term-exam"])) {
+      const firstSubject = activeSubject || subjects[0];
+      const firstKeyId = `${firstSubject}::term-exam`;
+      if (!savedKeys[firstKeyId]) savedKeys[firstKeyId] = savedKeys["term-exam"];
+      delete savedKeys["term-exam"];
+      saveJson("classscan-keys", savedKeys);
+    }
     let keys = [];
     let responses = [];
     let uncertainResponses = new Set();
@@ -612,6 +607,7 @@
       saveJson("classscan-active-subject", activeSubject);
       resultCard.classList.remove("is-visible");
       renderSubjects();
+      renderKey();
     }
 
     function addSubject() {
@@ -638,7 +634,8 @@
 
     function renderKey() {
       const count = Number(questionCount.value);
-      const stored = savedKeys[activeExam];
+      const keyId = activeSubject ? `${activeSubject}::${activeExam}` : "";
+      const stored = activeSubject ? savedKeys[keyId] : null;
       keys = Array.from({ length: count }, (_, index) => stored && stored[index] ? stored[index] : "");
       responses = Array.from({ length: count }, () => "");
       uncertainResponses = new Set();
@@ -657,7 +654,7 @@
         select.value = value;
         select.addEventListener("change", () => {
           keys[index] = select.value;
-          savedKeys[activeExam] = keys.slice();
+          if (activeSubject) savedKeys[`${activeSubject}::${activeExam}`] = keys.slice();
           saveJson("classscan-keys", savedKeys);
           updateGradeState();
         });

@@ -213,6 +213,16 @@
     .page-intro .eyebrow { margin-bottom: 9px; }
     .page-intro h1 { margin: 0; font-family: var(--display); font-size: clamp(32px, 4vw, 43px); font-weight: 700; letter-spacing: -.065em; line-height: 1.08; }
     .page-intro p:not(.eyebrow) { max-width: 470px; margin: 10px 0 0; color: #68776d; font-size: 13px; line-height: 1.6; }
+    .subject-panel { margin-bottom: 18px; padding: 15px 18px; border: 1px solid #e1e6df; border-radius: 10px; background: #fff; }
+    .subject-heading { margin: 0 0 12px; font-family: var(--display); font-size: 13px; }
+    .subject-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px; }
+    .subject-form .field-label { margin: 0 0 7px; }
+    .subject-list { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+    .subject-list:empty { display: none; }
+    .subject-choice { min-height: 30px; padding: 0 10px; border: 1px solid #d7e0d5; border-radius: 6px; background: #fff; color: #355a40; cursor: pointer; font-size: 10px; font-weight: 700; }
+    .subject-choice:hover { border-color: #8eaa91; background: #f7faf6; }
+    .subject-choice.is-selected { border-color: #36714a; background: #edf5eb; color: #285d3b; }
+    .subject-hint { margin: 9px 0 0; color: #7d897f; font-size: 10px; line-height: 1.5; }
     .exam-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
     .exam-option { position: relative; display: flex; align-items: center; gap: 12px; min-height: 74px; padding: 14px 16px; border: 1px solid #dfe5dc; border-radius: 10px; background: #fff; color: #263b2f; cursor: pointer; text-align: left; transition: border-color .16s, background .16s, box-shadow .16s; }
     .exam-option:hover { border-color: #9eb5a3; }
@@ -330,6 +340,8 @@
       .scanner-main { padding-top: 27px; }
       .page-intro { display: block; margin-bottom: 20px; }
       .page-intro h1 { font-size: 34px; }
+      .subject-form { grid-template-columns: 1fr; }
+      .subject-form .small-button { width: 100%; }
       .exam-picker { grid-template-columns: 1fr; gap: 8px; }
       .exam-option { min-height: 62px; }
       .setup-row { align-items: stretch; flex-direction: column; }
@@ -362,6 +374,19 @@
         <h1>Answer Sheet Scanner</h1>
         <p>Print a scanner-ready answer sheet, capture the student's marked bubbles, and get an automatic score.</p>
       </div>
+    </section>
+
+    <section class="subject-panel" aria-labelledby="subject-heading">
+      <h2 class="subject-heading" id="subject-heading">Subject name</h2>
+      <form class="subject-form" id="subject-form">
+        <div>
+          <label class="field-label" for="subject-name-input">Add a subject to organize results</label>
+          <input class="text-input" id="subject-name-input" type="text" maxlength="80" autocomplete="off" placeholder="e.g. Mathematics">
+        </div>
+        <button class="small-button primary" type="submit">Add subject</button>
+      </form>
+      <div class="subject-list" id="subject-list" role="group" aria-label="Select subject"></div>
+      <p class="subject-hint" id="subject-hint">Add a subject before printing or grading.</p>
     </section>
 
     <section aria-labelledby="exam-type-heading">
@@ -501,6 +526,10 @@
     const cameraVideo = document.querySelector("#camera-video");
     const cameraError = document.querySelector("#camera-error");
     const resultCard = document.querySelector("#result-card");
+    const subjectForm = document.querySelector("#subject-form");
+    const subjectNameInput = document.querySelector("#subject-name-input");
+    const subjectList = document.querySelector("#subject-list");
+    const subjectHint = document.querySelector("#subject-hint");
     const LETTERS = ["A", "B", "C", "D"];
     const SHEET_LAYOUT = {
       widthMm: 210,
@@ -510,8 +539,7 @@
       bubbleOffsetsMm: [22, 30, 38, 46],
       firstRowTopMm: 56,
       rowStepMm: 10.8,
-      bubbleCenterOffsetMm: 4.5,
-      bubbleRadiusMm: 1.5
+      bubbleCenterOffsetMm: 4.5
     };
     let activeExam = "summative-1";
     let selectedImageUrl = "";
@@ -519,6 +547,11 @@
     let cameraStream = null;
     let results = loadJson("classscan-results", []);
     let savedKeys = loadJson("classscan-keys", {});
+    let subjects = loadJson("classscan-subjects", []);
+    if (!Array.isArray(subjects)) subjects = [];
+    subjects = Array.from(new Set(subjects.filter((subject) => typeof subject === "string").map((subject) => subject.trim()).filter(Boolean)));
+    let activeSubject = loadJson("classscan-active-subject", "");
+    if (typeof activeSubject !== "string" || !subjects.includes(activeSubject)) activeSubject = "";
     let keys = [];
     let responses = [];
     let uncertainResponses = new Set();
@@ -554,6 +587,53 @@
     function clearNotice() {
       notice.textContent = "";
       notice.classList.remove("is-visible");
+    }
+
+    function renderSubjects() {
+      subjectList.innerHTML = "";
+      subjects.forEach((subject) => {
+        const button = document.createElement("button");
+        button.className = `subject-choice${subject === activeSubject ? " is-selected" : ""}`;
+        button.type = "button";
+        button.textContent = subject;
+        button.setAttribute("aria-pressed", String(subject === activeSubject));
+        button.addEventListener("click", () => selectSubject(subject));
+        subjectList.appendChild(button);
+      });
+      subjectHint.textContent = activeSubject
+        ? `Selected subject: ${activeSubject}. Add another subject or select a different one.`
+        : "Add a subject before printing or grading.";
+      updateGradeState();
+    }
+
+    function selectSubject(subject) {
+      activeSubject = subject;
+      clearNotice();
+      saveJson("classscan-active-subject", activeSubject);
+      resultCard.classList.remove("is-visible");
+      renderSubjects();
+    }
+
+    function addSubject() {
+      const name = subjectNameInput.value.trim();
+      if (!name) {
+        showNotice("Enter a subject name before adding it.");
+        subjectNameInput.focus();
+        return;
+      }
+      const existing = subjects.find((subject) => subject.toLocaleLowerCase() === name.toLocaleLowerCase());
+      if (existing) {
+        subjectNameInput.value = "";
+        selectSubject(existing);
+        return;
+      }
+      subjects.push(name);
+      if (!saveJson("classscan-subjects", subjects)) {
+        subjects.pop();
+        return;
+      }
+      subjectNameInput.value = "";
+      selectSubject(name);
     }
 
     function renderKey() {
@@ -621,9 +701,11 @@
 
     function updateGradeState() {
       const missingKey = keys.some((answer) => !answer);
-      const ready = Boolean(selectedImageUrl && studentName.value.trim() && !missingKey && !isScanning && !uncertainResponses.size && responses.length === keys.length && responses.every(Boolean));
+      const ready = Boolean(activeSubject && selectedImageUrl && studentName.value.trim() && !missingKey && !isScanning && !uncertainResponses.size && responses.length === keys.length && responses.every(Boolean));
       gradeButton.disabled = !ready;
-      if (!selectedImageUrl) gradeHint.textContent = "Print the scanner-ready sheet, then capture or upload it.";
+      printSheetButton.disabled = !activeSubject;
+      if (!activeSubject) gradeHint.textContent = "Add and select a subject.";
+      else if (!selectedImageUrl) gradeHint.textContent = "Print the scanner-ready sheet, then capture or upload it.";
       else if (isScanning) gradeHint.textContent = "Reading marked bubbles…";
       else if (!studentName.value.trim()) gradeHint.textContent = "Enter the student's name.";
       else if (missingKey) gradeHint.textContent = "Complete every answer in the key.";
@@ -674,8 +756,15 @@
     }
 
     function printAnswerSheet() {
+      if (!activeSubject) {
+        showNotice("Add and select a subject before printing the answer sheet.");
+        return;
+      }
       const count = Number(questionCount.value);
       const columns = SHEET_LAYOUT.columnStartsMm;
+      const subjectElement = document.createElement("span");
+      subjectElement.textContent = activeSubject;
+      const subjectMarkup = subjectElement.innerHTML;
       const questionMarkup = Array.from({ length: count }, (_, index) => {
         const column = Math.floor(index / 20);
         const row = index % 20;
@@ -702,10 +791,11 @@
           .marker.br { right: 8mm; bottom: 8mm; } .marker.bl { bottom: 8mm; left: 8mm; }
           .marker.tl::after { position: absolute; top: 2mm; left: 2mm; width: 4mm; height: 4mm; background: #fff; content: ""; }
           h1 { position: absolute; top: 19mm; left: 20mm; margin: 0; font-size: 19pt; }
-          .exam { position: absolute; top: 29mm; left: 20mm; font-size: 10pt; font-weight: bold; }
-          .name { position: absolute; top: 37mm; left: 20mm; right: 20mm; font-size: 9pt; }
+          .subject { position: absolute; top: 28mm; left: 20mm; right: 20mm; overflow: hidden; font-size: 10pt; font-weight: bold; text-overflow: ellipsis; white-space: nowrap; }
+          .exam { position: absolute; top: 35mm; left: 20mm; font-size: 9pt; font-weight: bold; }
+          .name { position: absolute; top: 41mm; left: 20mm; right: 20mm; font-size: 9pt; }
           .name-line { display: inline-block; width: 115mm; height: 5mm; margin-left: 3mm; border-bottom: 1px solid #222; vertical-align: bottom; }
-          .instructions { position: absolute; top: 47mm; left: 20mm; font-size: 8pt; }
+          .instructions { position: absolute; top: 49mm; left: 20mm; font-size: 8pt; }
           .sheet-question { position: absolute; width: 60mm; height: 8mm; }
           .sheet-number { position: absolute; top: 2mm; left: 0; width: 17mm; font-size: 9pt; font-weight: bold; }
           .sheet-option { position: absolute; top: 0; width: 5mm; height: 8mm; }
@@ -716,6 +806,7 @@
         </style></head><body><main class="sheet">
           <span class="marker tl"></span><span class="marker tr"></span><span class="marker br"></span><span class="marker bl"></span>
           <h1>Student Answer Sheet</h1>
+          <div class="subject">Subject: ${subjectMarkup}</div>
           <div class="exam">${examNames[activeExam]} · ${count} questions</div>
           <div class="name">Student name:<span class="name-line"></span></div>
           <div class="instructions">Fill one bubble per question using a dark pen or pencil. Keep all four black corner squares visible.</div>
@@ -812,7 +903,23 @@
         const density = tail / (boxWidth * boxHeight);
         if (boxWidth < minimumSize || boxHeight < minimumSize || boxWidth > maximumSize || boxHeight > maximumSize) continue;
         if (sizeRatio < 0.72 || sizeRatio > 1.38 || density < 0.48) continue;
-        candidates.push({ x: (minX + maxX + 1) / 2, y: (minY + maxY + 1) / 2, density });
+        const innerLeft = minX + Math.round(boxWidth * 0.3);
+        const innerRight = minX + Math.round(boxWidth * 0.7);
+        const innerTop = minY + Math.round(boxHeight * 0.3);
+        const innerBottom = minY + Math.round(boxHeight * 0.7);
+        let innerDark = 0;
+        let innerSamples = 0;
+        for (let y = innerTop; y < innerBottom; y += 1) {
+          for (let x = innerLeft; x < innerRight; x += 1) {
+            if (isDark(y * width + x)) innerDark += 1;
+            innerSamples += 1;
+          }
+        }
+        candidates.push({
+          x: (minX + maxX + 1) / 2,
+          y: (minY + maxY + 1) / 2,
+          centerDensity: innerSamples ? innerDark / innerSamples : 1
+        });
       }
 
       const expected = SHEET_LAYOUT.markerCentersMm.map((point) => ({
@@ -838,7 +945,7 @@
         used.add(bestIndex);
         return candidates[bestIndex];
       });
-      const orientationMarkers = selected.filter((marker) => marker.density < 0.82);
+      const orientationMarkers = selected.filter((marker) => marker.centerDensity < 0.35);
       if (orientationMarkers.length !== 1) {
         throw new Error("I couldn't identify the top of the answer sheet. Use the printable sheet and keep it upright in the photo.");
       }
@@ -855,14 +962,18 @@
     }
 
     function measureBubbleFill(imageData, width, height, transform, center) {
-      let dark = 0;
-      let samples = 0;
-      const steps = 4;
+      const coreSamples = [];
+      const paperSamples = [];
+      const steps = 16;
+      const coreRadiusSquared = 1.35 * 1.35;
+      const paperInnerRadiusSquared = 3 * 3;
+      const paperOuterRadiusSquared = 3.8 * 3.8;
       for (let row = -steps; row <= steps; row += 1) {
         for (let column = -steps; column <= steps; column += 1) {
-          const dx = (column / steps) * SHEET_LAYOUT.bubbleRadiusMm;
-          const dy = (row / steps) * SHEET_LAYOUT.bubbleRadiusMm;
-          if (dx * dx + dy * dy > SHEET_LAYOUT.bubbleRadiusMm * SHEET_LAYOUT.bubbleRadiusMm) continue;
+          const dx = (column / steps) * 3.8;
+          const dy = (row / steps) * 3.8;
+          const distanceSquared = dx * dx + dy * dy;
+          if (distanceSquared > paperOuterRadiusSquared) continue;
           const point = transform((center.x + dx) / SHEET_LAYOUT.widthMm, (center.y + dy) / SHEET_LAYOUT.heightMm);
           if (!point) continue;
           const x = Math.round(point.x);
@@ -870,11 +981,21 @@
           if (x < 0 || x >= width || y < 0 || y >= height) continue;
           const offset = (y * width + x) * 4;
           const gray = (imageData.data[offset] * 299 + imageData.data[offset + 1] * 587 + imageData.data[offset + 2] * 114) / 1000;
-          if (gray < 155) dark += 1;
-          samples += 1;
+          if (distanceSquared <= coreRadiusSquared) coreSamples.push(gray);
+          else if (distanceSquared >= paperInnerRadiusSquared) paperSamples.push(gray);
         }
       }
-      return samples ? dark / samples : 0;
+      if (coreSamples.length < 24 || paperSamples.length < 24) return null;
+      paperSamples.sort((first, second) => first - second);
+      const paperMedian = paperSamples[Math.floor(paperSamples.length / 2)];
+      if (paperMedian < 65) return null;
+      const darkThreshold = paperMedian - Math.max(28, paperMedian * 0.18);
+      let dark = 0;
+      const coreAverage = coreSamples.reduce((sum, gray) => sum + gray, 0) / coreSamples.length;
+      coreSamples.forEach((gray) => {
+        if (gray < darkThreshold) dark += 1;
+      });
+      return { fill: dark / coreSamples.length, contrast: paperMedian - coreAverage };
     }
 
     async function scanAnswerSheet(file) {
@@ -907,14 +1028,25 @@
         const nextResponses = [];
         const needsReview = new Set();
         for (let question = 0; question < questionTotal; question += 1) {
-          const ratios = LETTERS.map((_, choice) =>
+          const measurements = LETTERS.map((_, choice) =>
             measureBubbleFill(imageData, width, height, transform, getBubbleCenter(question, choice))
           );
-          const sorted = ratios.slice().sort((a, b) => b - a);
-          const marked = ratios.map((ratio, index) => ratio >= 0.2 ? index : -1).filter((index) => index >= 0);
-          if (marked.length === 1 && sorted[0] >= 0.2 && sorted[1] < 0.14) {
-            nextResponses.push(LETTERS[marked[0]]);
-          } else if (sorted[0] < 0.08) {
+          const ranked = measurements.map((measurement, choice) => ({ measurement, choice }))
+            .sort((first, second) => {
+              const fillDifference = (second.measurement ? second.measurement.fill : -1) - (first.measurement ? first.measurement.fill : -1);
+              if (fillDifference) return fillDifference;
+              return (second.measurement ? second.measurement.contrast : -1) - (first.measurement ? first.measurement.contrast : -1);
+            });
+          if (ranked.some((option) => !option.measurement)) {
+            nextResponses.push("");
+            needsReview.add(question);
+          } else if (
+            ranked[0].measurement.fill >= 0.18
+            && ranked[0].measurement.fill - ranked[1].measurement.fill >= 0.12
+            && ranked[0].measurement.contrast >= 18
+          ) {
+            nextResponses.push(LETTERS[ranked[0].choice]);
+          } else if (ranked[0].measurement.fill < 0.055 && ranked[0].measurement.contrast < 12) {
             nextResponses.push("—");
           } else {
             nextResponses.push("");
@@ -961,7 +1093,7 @@
         studentLabel.textContent = result.name;
         const examLabel = document.createElement("div");
         examLabel.className = "history-exam";
-        examLabel.textContent = result.exam;
+        examLabel.textContent = result.subject ? `${result.subject} · ${result.exam}` : result.exam;
         student.append(studentLabel, examLabel);
         const score = document.createElement("span");
         score.className = "history-score";
@@ -994,6 +1126,10 @@
     questionCount.addEventListener("change", () => {
       renderKey();
       if (selectedImageFile) scanAnswerSheet(selectedImageFile);
+    });
+    subjectForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      addSubject();
     });
     studentName.addEventListener("input", updateGradeState);
     printSheetButton.addEventListener("click", printAnswerSheet);
@@ -1097,6 +1233,7 @@
       const score = responses.reduce((total, response, index) => total + (response === keys[index] ? 1 : 0), 0);
       const result = {
         name: studentName.value.trim(),
+        subject: activeSubject,
         exam: examNames[activeExam],
         score,
         total: keys.length,
@@ -1108,7 +1245,7 @@
       saveJson("classscan-results", results);
       renderHistory();
       document.querySelector("#result-score").textContent = `${score} / ${keys.length}`;
-      document.querySelector("#result-detail").textContent = `${result.name} · ${result.exam}`;
+      document.querySelector("#result-detail").textContent = `${result.name} · ${result.subject} · ${result.exam}`;
       document.querySelector("#result-percent").textContent = `${result.percent}%`;
       resultCard.classList.add("is-visible");
     });
@@ -1118,7 +1255,7 @@
         showNotice("There are no graded results to export yet.");
         return;
       }
-      const rows = [["Student", "Exam", "Score", "Total", "Percent", "Date"], ...results.map((result) => [result.name, result.exam, result.score, result.total, `${result.percent}%`, new Date(result.date).toLocaleString()])];
+      const rows = [["Student", "Subject", "Exam", "Score", "Total", "Percent", "Date"], ...results.map((result) => [result.name, result.subject || "", result.exam, result.score, result.total, `${result.percent}%`, new Date(result.date).toLocaleString()])];
       const csv = rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\\r\\n");
       const link = document.createElement("a");
       const csvUrl = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -1135,6 +1272,7 @@
       if (saveJson("classscan-results", results)) renderHistory();
     });
 
+    renderSubjects();
     renderKey();
     renderHistory();
   </script>

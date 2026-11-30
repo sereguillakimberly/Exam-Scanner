@@ -418,7 +418,7 @@
           <div class="upload-box" id="upload-box">
             <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h3l1.5-2h7L17 7h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
             <strong>Take a photo or choose a file</strong>
-            <p>Keep the sheet upright, well-lit, and all four corner squares in view</p>
+            <p>Cut along the dashed borders, then scan one copy at a time with all four corner squares in view</p>
             <div class="upload-actions">
               <button class="small-button primary" id="open-camera" type="button">Open camera</button>
               <button class="small-button" id="choose-file" type="button">Upload image</button>
@@ -457,7 +457,7 @@
             </div>
             <button class="small-button" id="print-sheet" type="button">Print answer sheet</button>
           </div>
-          <p class="help-copy">Print this answer sheet for students. Set the answer key, then scan a completed sheet. Detected answers are filled in automatically; check any highlighted responses before grading.</p>
+          <p class="help-copy">Print four copies on one long bond paper. Cut along the dashed borders and scan one copy at a time. Set the answer key and review any highlighted responses before grading.</p>
           <label class="field-label" for="answer-key">Answer key</label>
           <div class="answer-grid" id="answer-key" aria-label="Correct answers"></div>
           <label class="field-label" for="student-responses">Student responses</label>
@@ -774,6 +774,20 @@
         ).join("");
         return `<div class="sheet-question" style="left:${columns[column]}mm;top:${top}mm"><span class="sheet-number">${index + 1}.</span>${options}</div>`;
       }).join("");
+      const copiesMarkup = Array.from({ length: 4 }, (_, index) => `
+        <section class="sheet-copy copy-${index + 1}">
+          <div class="cut-outline"></div>
+          <main class="sheet">
+            <span class="marker tl"></span><span class="marker tr"></span><span class="marker br"></span><span class="marker bl"></span>
+            <h1>Student Answer Sheet</h1>
+            <div class="subject">Subject: ${subjectMarkup}</div>
+            <div class="exam">${examNames[activeExam]} · ${count} questions</div>
+            <div class="name">Student name:<span class="name-line"></span></div>
+            <div class="instructions">Fill one bubble per question using a dark pen or pencil. Keep all four black corner squares visible.</div>
+            ${questionMarkup}
+            <div class="footer">Scan this sheet with the Exam Scanner. If you change an answer, erase the original mark completely.</div>
+          </main>
+        </section>`).join("");
       const printWindow = window.open("", "_blank");
       if (!printWindow) {
         showNotice("Allow pop-ups for this site to print the scanner-ready answer sheet.");
@@ -782,10 +796,15 @@
       printWindow.document.write(`<!doctype html>
         <html lang="en"><head><meta charset="utf-8"><title>Answer Sheet</title>
         <style>
-          @page { size: A4 portrait; margin: 0; }
+          @page { size: 215.9mm 330.2mm; margin: 0; }
           * { box-sizing: border-box; }
-          html, body { width: 210mm; height: 297mm; margin: 0; background: #fff; color: #111; font-family: Arial, sans-serif; }
-          .sheet { position: relative; width: 210mm; height: 297mm; overflow: hidden; background: #fff; }
+          html, body { width: 215.9mm; height: 330.2mm; margin: 0; background: #fff; color: #111; font-family: Arial, sans-serif; }
+          .sheet-page { position: relative; width: 215.9mm; height: 330.2mm; overflow: hidden; background: #fff; }
+          .sheet-copy { position: absolute; width: 50%; height: 50%; overflow: hidden; }
+          .copy-1 { top: 0; left: 0; } .copy-2 { top: 0; left: 50%; }
+          .copy-3 { top: 50%; left: 0; } .copy-4 { top: 50%; left: 50%; }
+          .cut-outline { position: absolute; top: 8.3mm; left: 1.475mm; width: 105mm; height: 148.5mm; border: .2mm dashed #888; pointer-events: none; }
+          .sheet { position: absolute; top: 8.3mm; left: 1.475mm; width: 210mm; height: 297mm; overflow: hidden; transform: scale(.5); transform-origin: top left; background: #fff; }
           .marker { position: absolute; width: 8mm; height: 8mm; background: #000; }
           .marker.tl { top: 8mm; left: 8mm; } .marker.tr { top: 8mm; right: 8mm; }
           .marker.br { right: 8mm; bottom: 8mm; } .marker.bl { bottom: 8mm; left: 8mm; }
@@ -802,16 +821,9 @@
           .sheet-letter { position: absolute; top: 0; left: 0; width: 5mm; font-size: 6.5pt; text-align: center; }
           .sheet-bubble { position: absolute; top: 2mm; left: 0; width: 5mm; height: 5mm; border: 1.1pt solid #111; border-radius: 50%; }
           .footer { position: absolute; bottom: 9mm; left: 20mm; color: #555; font-size: 7pt; }
-          @media screen { body { margin: 10mm auto; box-shadow: 0 0 8px #aaa; } }
-        </style></head><body><main class="sheet">
-          <span class="marker tl"></span><span class="marker tr"></span><span class="marker br"></span><span class="marker bl"></span>
-          <h1>Student Answer Sheet</h1>
-          <div class="subject">Subject: ${subjectMarkup}</div>
-          <div class="exam">${examNames[activeExam]} · ${count} questions</div>
-          <div class="name">Student name:<span class="name-line"></span></div>
-          <div class="instructions">Fill one bubble per question using a dark pen or pencil. Keep all four black corner squares visible.</div>
-          ${questionMarkup}
-          <div class="footer">Scan this sheet with the Exam Scanner. If you change an answer, erase the original mark completely.</div>
+          @media screen { body { margin: 10mm auto; } .sheet-page { box-shadow: 0 0 8px #aaa; } }
+        </style></head><body><main class="sheet-page">
+          ${copiesMarkup}
         </main></body></html>`);
       printWindow.document.close();
       setTimeout(() => {

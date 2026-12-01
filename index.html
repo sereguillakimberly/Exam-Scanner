@@ -291,10 +291,16 @@
     .notice { display: none; margin: 0 0 15px; padding: 10px 12px; border: 1px solid #f0d7b5; border-radius: 7px; background: #fff8ee; color: #865923; font-size: 10px; line-height: 1.5; }
     .notice.is-visible { display: block; }
     .result-card { display: none; margin-top: 15px; padding: 14px; border: 1px solid #d9e8d8; border-radius: 8px; background: #f4faf2; }
-    .result-card.is-visible { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .result-card strong { display: block; color: #2d6842; font-family: var(--display); font-size: 20px; letter-spacing: -.04em; }
+    .result-card.is-visible { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+    .result-card > div:first-child > strong { display: block; color: #2d6842; font-family: var(--display); font-size: 20px; letter-spacing: -.04em; }
     .result-card span { display: block; margin-top: 3px; color: #65796a; font-size: 9px; }
     .result-percent { color: #36714a; font-family: var(--display); font-size: 25px; font-weight: 800; }
+    .result-wrong-answers { grid-column: 1 / -1; padding-top: 10px; border-top: 1px solid #dfeadd; }
+    .result-wrong-answers h3 { margin: 0; color: #425d49; font-family: var(--display); font-size: 10px; }
+    .wrong-answer-list { margin: 7px 0 0; padding-left: 18px; color: #65796a; font-size: 9px; line-height: 1.6; }
+    .history-wrong { grid-column: 1 / -1; color: #65796a; font-size: 9px; }
+    .history-wrong summary { color: #477153; cursor: pointer; font-weight: 700; }
+    .history-wrong-unavailable { margin: 7px 0 0; }
     .history-section { margin-top: 22px; }
     .history-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid #edf0eb; }
     .history-heading h2 { margin: 0; font-family: var(--display); font-size: 13px; }
@@ -461,6 +467,7 @@
           <div class="result-card" id="result-card" role="status" aria-live="polite">
             <div><strong id="result-score"></strong><span id="result-detail"></span></div>
             <div class="result-percent" id="result-percent"></div>
+            <div class="result-wrong-answers" id="result-wrong-answers"></div>
           </div>
         </div>
       </article>
@@ -514,6 +521,7 @@
     const cameraVideo = document.querySelector("#camera-video");
     const cameraError = document.querySelector("#camera-error");
     const resultCard = document.querySelector("#result-card");
+    const resultWrongAnswers = document.querySelector("#result-wrong-answers");
     const subjectForm = document.querySelector("#subject-form");
     const subjectNameInput = document.querySelector("#subject-name-input");
     const subjectList = document.querySelector("#subject-list");
@@ -1085,6 +1093,18 @@
       }
     }
 
+    function createWrongAnswerList(wrongAnswers) {
+      const list = document.createElement("ul");
+      list.className = "wrong-answer-list";
+      wrongAnswers.forEach((wrongAnswer) => {
+        const entry = document.createElement("li");
+        const studentAnswer = wrongAnswer.studentAnswer === "—" ? "blank" : wrongAnswer.studentAnswer;
+        entry.textContent = `Q${wrongAnswer.question}: ${studentAnswer} (correct: ${wrongAnswer.correctAnswer})`;
+        list.appendChild(entry);
+      });
+      return list;
+    }
+
     function renderHistory() {
       const historyList = document.querySelector("#history-list");
       document.querySelector("#history-count").textContent = `(${results.length})`;
@@ -1113,9 +1133,38 @@
         const badge = document.createElement("span");
         badge.className = "score-badge";
         badge.textContent = `${result.percent}%`;
-        item.append(student, score, date, badge);
+        const wrongDetails = document.createElement("details");
+        wrongDetails.className = "history-wrong";
+        const wrongSummary = document.createElement("summary");
+        wrongDetails.appendChild(wrongSummary);
+        if (Array.isArray(result.wrongAnswers)) {
+          wrongSummary.textContent = `Wrong answers (${result.wrongAnswers.length})`;
+          if (result.wrongAnswers.length) wrongDetails.appendChild(createWrongAnswerList(result.wrongAnswers));
+        } else {
+          wrongSummary.textContent = "Wrong-answer history unavailable";
+          const unavailable = document.createElement("p");
+          unavailable.className = "history-wrong-unavailable";
+          unavailable.textContent = "This result was saved before wrong-answer tracking was added.";
+          wrongDetails.appendChild(unavailable);
+        }
+        item.append(student, score, date, badge, wrongDetails);
         historyList.appendChild(item);
       });
+    }
+
+    function renderWrongAnswers(container, wrongAnswers) {
+      container.innerHTML = "";
+      const heading = document.createElement("h3");
+      heading.textContent = `Wrong answers (${wrongAnswers.length})`;
+      container.appendChild(heading);
+      if (!wrongAnswers.length) {
+        const empty = document.createElement("p");
+        empty.className = "history-wrong-unavailable";
+        empty.textContent = "No wrong answers.";
+        container.appendChild(empty);
+        return;
+      }
+      container.appendChild(createWrongAnswerList(wrongAnswers));
     }
 
     examButtons.forEach((button) => {
@@ -1240,12 +1289,23 @@
       clearNotice();
       if (gradeButton.disabled) return;
       const score = responses.reduce((total, response, index) => total + (response === keys[index] ? 1 : 0), 0);
+      const wrongAnswers = responses.reduce((wrong, response, index) => {
+        if (response !== keys[index]) {
+          wrong.push({
+            question: index + 1,
+            studentAnswer: response,
+            correctAnswer: keys[index]
+          });
+        }
+        return wrong;
+      }, []);
       const result = {
         name: studentName.value.trim(),
         subject: activeSubject,
         exam: examNames[activeExam],
         score,
         total: keys.length,
+        wrongAnswers,
         percent: Math.round((score / keys.length) * 100),
         date: new Date().toISOString()
       };
@@ -1256,6 +1316,7 @@
       document.querySelector("#result-score").textContent = `${score} / ${keys.length}`;
       document.querySelector("#result-detail").textContent = `${result.name} · ${result.subject} · ${result.exam}`;
       document.querySelector("#result-percent").textContent = `${result.percent}%`;
+      renderWrongAnswers(resultWrongAnswers, result.wrongAnswers);
       resultCard.classList.add("is-visible");
     });
 

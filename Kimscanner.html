@@ -1332,13 +1332,21 @@
         showNotice("There are no graded results to export yet.");
         return;
       }
-      const rows = [["Student", "Subject", "Exam", "Score", "Total", "Percent", "Date"], ...results.map((result) => [result.name, result.subject || "", result.exam, result.score, result.total, `${result.percent}%`, new Date(result.date).toLocaleString()])];
-      const csv = rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\\r\\n");
+      const rows = [["Student", "Subject", "Exam", "Score", "Total", "Percent", "Wrong answers", "Date"], ...results.map((result) => {
+        const wrongAnswers = Array.isArray(result.wrongAnswers)
+          ? result.wrongAnswers.map((answer) => `Q${answer.question}: ${answer.studentAnswer === "—" ? "blank" : answer.studentAnswer} (correct: ${answer.correctAnswer})`).join("; ")
+          : "";
+        return [result.name, result.subject || "", result.exam, result.score, result.total, `${result.percent}%`, wrongAnswers, new Date(result.date).toLocaleString()];
+      })];
+      const csv = rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\r\n");
       const link = document.createElement("a");
-      const csvUrl = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      const csvUrl = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
       link.href = csvUrl;
       link.download = "classscan-results.csv";
+      link.style.display = "none";
+      document.body.appendChild(link);
       link.click();
+      link.remove();
       setTimeout(() => URL.revokeObjectURL(csvUrl), 1000);
     });
 

@@ -276,11 +276,13 @@
     .response-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 255px; overflow: auto; padding: 1px 3px 1px 1px; }
     .response-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 35px; padding: 4px 7px; border: 1px solid #edf0eb; border-radius: 6px; }
     .response-row.needs-review { border-color: #e8b56e; background: #fff8ed; }
+    .response-row.is-wrong { border-color: #e4a0a0; background: #fff3f1; }
     .response-row .question-number { width: auto; color: #66756a; }
     .choice-set { display: flex; gap: 3px; }
     .choice-button { width: 25px; height: 25px; padding: 0; border: 1px solid #e2e8e0; border-radius: 5px; background: #fff; color: #738077; cursor: pointer; font-size: 9px; font-weight: 700; }
     .choice-button:hover { border-color: #8ea993; color: #345b3e; }
     .choice-button.is-selected { border-color: #39744c; background: #39744c; color: #fff; }
+    .choice-button.is-selected.is-wrong { border-color: #b83a3a; background: #b83a3a; }
     .choice-button.is-blank { width: 24px; }
     .response-placeholder { grid-column: 1 / -1; display: grid; min-height: 116px; place-items: center; padding: 14px; border: 1px dashed #e2e7e0; border-radius: 7px; color: #8a958c; font-size: 10px; line-height: 1.6; text-align: center; }
     .grade-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #edf0eb; }
@@ -664,7 +666,8 @@
           keys[index] = select.value;
           if (activeSubject) savedKeys[`${activeSubject}::${activeExam}`] = keys.slice();
           saveJson("classscan-keys", savedKeys);
-          updateGradeState();
+          if (responses.length === keys.length && responses.some(Boolean)) renderResponses();
+          else updateGradeState();
         });
         row.append(number, select);
         answerKey.appendChild(row);
@@ -677,7 +680,8 @@
       studentResponses.innerHTML = "";
       responses.forEach((value, index) => {
         const row = document.createElement("div");
-        row.className = `response-row${uncertainResponses.has(index) ? " needs-review" : ""}`;
+        const isWrong = Boolean(value && keys[index] && value !== keys[index]);
+        row.className = `response-row${uncertainResponses.has(index) ? " needs-review" : ""}${isWrong ? " is-wrong" : ""}`;
         const number = document.createElement("span");
         number.className = "question-number";
         number.textContent = `Q${index + 1}`;
@@ -685,10 +689,13 @@
         choices.className = "choice-set";
         ["A", "B", "C", "D", "—"].forEach((choice) => {
           const button = document.createElement("button");
-          button.className = `choice-button${choice === "—" ? " is-blank" : ""}${value === choice ? " is-selected" : ""}`;
+          const isSelectedWrong = isWrong && value === choice;
+          button.className = `choice-button${choice === "—" ? " is-blank" : ""}${value === choice ? " is-selected" : ""}${isSelectedWrong ? " is-wrong" : ""}`;
           button.type = "button";
           button.textContent = choice;
-          button.setAttribute("aria-label", `Question ${index + 1}: ${choice === "—" ? "blank" : choice}`);
+          const choiceLabel = choice === "—" ? "blank" : choice;
+          button.setAttribute("aria-label", `Question ${index + 1}: ${choiceLabel}${isSelectedWrong ? `, incorrect; correct answer is ${keys[index]}` : ""}`);
+          if (isSelectedWrong) button.title = `Incorrect. Correct answer: ${keys[index]}`;
           button.setAttribute("aria-pressed", String(value === choice));
           button.addEventListener("click", () => {
             responses[index] = choice;

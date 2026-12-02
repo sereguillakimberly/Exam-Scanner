@@ -324,6 +324,19 @@
     .copyright-logo { width: 24px; height: 24px; flex: 0 0 auto; display: grid; place-items: center; border: 1px solid #78917f; border-radius: 50%; color: #3f7050; font-size: 12px; line-height: 1; }
     .profile-picture { width: 38px; height: 38px; flex: 0 0 auto; object-fit: cover; object-position: center 25%; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 2px 8px rgba(39,64,47,.16); }
     .owner-name { color: #3f5f49; font-weight: 800; }
+    .signup-trigger { min-height: 36px; padding: 0 13px; border: 1px solid #36714a; border-radius: 6px; background: #36714a; color: white; cursor: pointer; font-size: 10px; font-weight: 700; }
+    .signup-trigger:hover { background: #285d3b; }
+    .signup-dialog { position: fixed; z-index: 30; inset: 0; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(23,39,29,.68); }
+    .signup-dialog[hidden] { display: none; }
+    .signup-card { width: min(440px, 100%); padding: 22px; border-radius: 12px; background: white; box-shadow: 0 18px 70px rgba(0,0,0,.24); }
+    .signup-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+    .signup-heading h2 { margin: 0; font-family: var(--display); font-size: 20px; letter-spacing: -.04em; }
+    .signup-description { margin: 0 0 16px; color: #68776d; font-size: 11px; line-height: 1.6; }
+    .signup-form label { display: block; margin: 13px 0 6px; color: #55655a; font-size: 10px; font-weight: 700; }
+    .signup-form input { width: 100%; height: 40px; padding: 0 11px; border: 1px solid #dce3da; border-radius: 6px; outline: 0; background: white; color: #263b2f; font-size: 11px; }
+    .signup-form input:focus { border-color: #548260; box-shadow: 0 0 0 3px rgba(64,125,77,.1); }
+    .signup-message { margin: 12px 0 0; color: #865923; font-size: 10px; line-height: 1.5; }
+    .signup-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
     .camera-dialog { position: fixed; z-index: 20; inset: 0; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(23,39,29,.68); }
     .camera-dialog.is-open { display: flex; }
     .camera-card { width: min(620px, 100%); overflow: hidden; border-radius: 12px; background: white; box-shadow: 0 18px 70px rgba(0,0,0,.24); }
@@ -373,6 +386,7 @@
         <span>Exam Scanner</span>
       </a>
       <span class="local-note"><span class="local-dot" aria-hidden="true"></span> Scans stay on this device</span>
+      <button class="signup-trigger" id="open-signup" type="button">Create account</button>
     </nav>
   </header>
   <main class="scanner-main">
@@ -493,6 +507,30 @@
       <div class="camera-controls"><button class="small-button" id="cancel-camera" type="button">Cancel</button><button class="small-button primary" id="take-photo" type="button">Take photo</button></div>
     </div>
   </div>
+  <div class="signup-dialog" id="signup-dialog" role="dialog" aria-modal="true" aria-labelledby="signup-title" aria-describedby="signup-description" hidden>
+    <div class="signup-card">
+      <div class="signup-heading">
+        <h2 id="signup-title">Create your account</h2>
+        <button class="camera-close" id="close-signup" type="button" aria-label="Close signup form">×</button>
+      </div>
+      <p class="signup-description" id="signup-description">Sign up to get started with Exam Scanner.</p>
+      <form class="signup-form" id="signup-form">
+        <label for="signup-name">Full name</label>
+        <input id="signup-name" name="name" type="text" autocomplete="name" maxlength="80" required>
+        <label for="signup-email">Email address</label>
+        <input id="signup-email" name="email" type="email" autocomplete="email" required>
+        <label for="signup-password">Password</label>
+        <input id="signup-password" name="password" type="password" autocomplete="new-password" minlength="8" required>
+        <label for="signup-password-confirm">Confirm password</label>
+        <input id="signup-password-confirm" name="password-confirm" type="password" autocomplete="new-password" minlength="8" required>
+        <p class="signup-message" id="signup-message" role="status" aria-live="polite"></p>
+        <div class="signup-actions">
+          <button class="small-button" id="cancel-signup" type="button">Cancel</button>
+          <button class="small-button primary" type="submit">Sign up</button>
+        </div>
+      </form>
+    </div>
+  </div>
   <footer class="site-footer">
     <div class="footer-row">
       <span class="copyright-logo" aria-label="Copyright">©</span>
@@ -522,6 +560,11 @@
     const cameraDialog = document.querySelector("#camera-dialog");
     const cameraVideo = document.querySelector("#camera-video");
     const cameraError = document.querySelector("#camera-error");
+    const signupDialog = document.querySelector("#signup-dialog");
+    const signupForm = document.querySelector("#signup-form");
+    const signupPassword = document.querySelector("#signup-password");
+    const signupPasswordConfirm = document.querySelector("#signup-password-confirm");
+    const signupMessage = document.querySelector("#signup-message");
     const resultCard = document.querySelector("#result-card");
     const resultWrongAnswers = document.querySelector("#result-wrong-answers");
     const subjectForm = document.querySelector("#subject-form");
@@ -1355,6 +1398,38 @@
       if (!window.confirm("Clear all saved scan results from this browser?")) return;
       results = [];
       if (saveJson("classscan-results", results)) renderHistory();
+    });
+
+    function closeSignup() {
+      signupDialog.hidden = true;
+      signupMessage.textContent = "";
+      signupForm.reset();
+    }
+
+    document.querySelector("#open-signup").addEventListener("click", () => {
+      signupDialog.hidden = false;
+      document.querySelector("#signup-name").focus();
+    });
+    document.querySelector("#close-signup").addEventListener("click", closeSignup);
+    document.querySelector("#cancel-signup").addEventListener("click", closeSignup);
+    signupDialog.addEventListener("click", (event) => {
+      if (event.target === signupDialog) closeSignup();
+    });
+    signupForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (signupPassword.value !== signupPasswordConfirm.value) {
+        signupPasswordConfirm.setCustomValidity("Passwords do not match.");
+        signupPasswordConfirm.reportValidity();
+        return;
+      }
+      signupPasswordConfirm.setCustomValidity("");
+      signupPassword.value = "";
+      signupPasswordConfirm.value = "";
+      signupMessage.textContent = "Account creation is not connected yet. Your details were not saved.";
+    });
+    signupPasswordConfirm.addEventListener("input", () => signupPasswordConfirm.setCustomValidity(""));
+    signupDialog.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeSignup();
     });
 
     renderSubjects();

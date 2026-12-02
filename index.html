@@ -248,6 +248,7 @@
     .upload-box p { margin: 5px 0 13px; color: #7d897f; font-size: 10px; }
     .upload-actions { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
     .small-button { min-height: 34px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 12px; border: 1px solid #d7e0d5; border-radius: 6px; background: white; color: #355a40; cursor: pointer; font-size: 10px; font-weight: 700; }
+    .small-button[hidden] { display: none; }
     .small-button:hover { border-color: #8eaa91; background: #f7faf6; }
     .small-button.primary { border-color: #36714a; background: #36714a; color: white; }
     .small-button.primary:hover { background: #285d3b; }
@@ -324,6 +325,21 @@
     .copyright-logo { width: 24px; height: 24px; flex: 0 0 auto; display: grid; place-items: center; border: 1px solid #78917f; border-radius: 50%; color: #3f7050; font-size: 12px; line-height: 1; }
     .profile-picture { width: 38px; height: 38px; flex: 0 0 auto; object-fit: cover; object-position: center 25%; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 2px 8px rgba(39,64,47,.16); }
     .owner-name { color: #3f5f49; font-weight: 800; }
+    .signup-trigger { min-height: 36px; padding: 0 13px; border: 1px solid #36714a; border-radius: 6px; background: #36714a; color: white; cursor: pointer; font-size: 10px; font-weight: 700; }
+    .signup-trigger:hover { background: #285d3b; }
+    .auth-user { max-width: 180px; overflow: hidden; color: #607066; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+    .signup-dialog { position: fixed; z-index: 30; inset: 0; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(23,39,29,.68); }
+    .signup-dialog[hidden] { display: none; }
+    .signup-card { width: min(440px, 100%); padding: 22px; border-radius: 12px; background: white; box-shadow: 0 18px 70px rgba(0,0,0,.24); }
+    .signup-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+    .signup-heading h2 { margin: 0; font-family: var(--display); font-size: 20px; letter-spacing: -.04em; }
+    .signup-description { margin: 0 0 16px; color: #68776d; font-size: 11px; line-height: 1.6; }
+    .signup-form label { display: block; margin: 13px 0 6px; color: #55655a; font-size: 10px; font-weight: 700; }
+    .signup-form input { width: 100%; height: 40px; padding: 0 11px; border: 1px solid #dce3da; border-radius: 6px; outline: 0; background: white; color: #263b2f; font-size: 11px; }
+    .signup-form input:focus { border-color: #548260; box-shadow: 0 0 0 3px rgba(64,125,77,.1); }
+    .signup-message { margin: 12px 0 0; color: #865923; font-size: 10px; line-height: 1.5; }
+    .signup-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+    .signup-toggle { display: block; margin-top: 14px; }
     .camera-dialog { position: fixed; z-index: 20; inset: 0; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(23,39,29,.68); }
     .camera-dialog.is-open { display: flex; }
     .camera-card { width: min(620px, 100%); overflow: hidden; border-radius: 12px; background: white; box-shadow: 0 18px 70px rgba(0,0,0,.24); }
@@ -343,8 +359,9 @@
     }
     @media (max-width: 540px) {
       .scanner-nav, .scanner-main, .footer-row { width: calc(100% - 30px); }
-      .scanner-nav { min-height: 62px; }
-      .local-note { font-size: 9px; }
+      .scanner-nav { min-height: 62px; flex-wrap: wrap; gap: 8px; padding-block: 8px; }
+      .local-note { order: 3; width: 100%; font-size: 9px; }
+      .auth-user { max-width: 100px; }
       .scanner-main { padding-top: 27px; }
       .page-intro { display: block; margin-bottom: 20px; }
       .page-intro h1 { font-size: 34px; }
@@ -373,6 +390,9 @@
         <span>Exam Scanner</span>
       </a>
       <span class="local-note"><span class="local-dot" aria-hidden="true"></span> Scans stay on this device</span>
+      <span class="auth-user" id="auth-user" hidden></span>
+      <button class="signup-trigger" id="open-signup" type="button">Sign up / Log in</button>
+      <button class="small-button" id="sign-out" type="button" hidden>Sign out</button>
     </nav>
   </header>
   <main class="scanner-main">
@@ -493,6 +513,35 @@
       <div class="camera-controls"><button class="small-button" id="cancel-camera" type="button">Cancel</button><button class="small-button primary" id="take-photo" type="button">Take photo</button></div>
     </div>
   </div>
+  <div class="signup-dialog" id="signup-dialog" role="dialog" aria-modal="true" aria-labelledby="signup-title" aria-describedby="signup-description" hidden>
+    <div class="signup-card">
+      <div class="signup-heading">
+        <h2 id="signup-title">Create your account</h2>
+        <button class="camera-close" id="close-signup" type="button" aria-label="Close signup form">×</button>
+      </div>
+      <p class="signup-description" id="signup-description">Create an account or sign in to Exam Scanner.</p>
+      <form class="signup-form" id="signup-form">
+        <div id="signup-name-field">
+          <label for="signup-name">Full name</label>
+          <input id="signup-name" name="name" type="text" autocomplete="name" maxlength="80" required>
+        </div>
+        <label for="signup-email">Email address</label>
+        <input id="signup-email" name="email" type="email" autocomplete="email" required>
+        <label for="signup-password">Password</label>
+        <input id="signup-password" name="password" type="password" autocomplete="new-password" minlength="8" required>
+        <div id="signup-password-confirm-field">
+          <label for="signup-password-confirm">Confirm password</label>
+          <input id="signup-password-confirm" name="password-confirm" type="password" autocomplete="new-password" minlength="8" required>
+        </div>
+        <p class="signup-message" id="signup-message" role="status" aria-live="polite"></p>
+        <div class="signup-actions">
+          <button class="small-button" id="cancel-signup" type="button">Cancel</button>
+          <button class="small-button primary" id="signup-submit" type="submit">Create account</button>
+        </div>
+        <button class="text-button signup-toggle" id="toggle-auth-mode" type="button">Already have an account? Log in</button>
+      </form>
+    </div>
+  </div>
   <footer class="site-footer">
     <div class="footer-row">
       <span class="copyright-logo" aria-label="Copyright">©</span>
@@ -500,8 +549,14 @@
       <span><span id="copyright-year"></span> <span class="owner-name">Kimberly Y. Sereguilla</span>. All rights reserved.</span>
     </div>
   </footer>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     document.querySelector("#copyright-year").textContent = new Date().getFullYear();
+    const SUPABASE_URL = "https://nzafbgamjkazvutwmqyt.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_UZY7Ia47HA_dWeGTJ6Zi8A_AZmAdcin";
+    const authClient = window.supabase
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
+      : null;
     const examNames = {
       "term-exam": "Term Exam"
     };
@@ -522,6 +577,22 @@
     const cameraDialog = document.querySelector("#camera-dialog");
     const cameraVideo = document.querySelector("#camera-video");
     const cameraError = document.querySelector("#camera-error");
+    const signupDialog = document.querySelector("#signup-dialog");
+    const signupForm = document.querySelector("#signup-form");
+    const signupPassword = document.querySelector("#signup-password");
+    const signupPasswordConfirm = document.querySelector("#signup-password-confirm");
+    const signupName = document.querySelector("#signup-name");
+    const signupNameField = document.querySelector("#signup-name-field");
+    const signupPasswordConfirmField = document.querySelector("#signup-password-confirm-field");
+    const signupTitle = document.querySelector("#signup-title");
+    const signupDescription = document.querySelector("#signup-description");
+    const signupSubmit = document.querySelector("#signup-submit");
+    const toggleAuthMode = document.querySelector("#toggle-auth-mode");
+    const signupMessage = document.querySelector("#signup-message");
+    const authUser = document.querySelector("#auth-user");
+    const openSignupButton = document.querySelector("#open-signup");
+    const signOutButton = document.querySelector("#sign-out");
+    let authMode = "signup";
     const resultCard = document.querySelector("#result-card");
     const resultWrongAnswers = document.querySelector("#result-wrong-answers");
     const subjectForm = document.querySelector("#subject-form");
@@ -1356,6 +1427,141 @@
       results = [];
       if (saveJson("classscan-results", results)) renderHistory();
     });
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      const isSignup = mode === "signup";
+      signupTitle.textContent = isSignup ? "Create your account" : "Log in";
+      signupDescription.textContent = isSignup
+        ? "Create an account or sign in to Exam Scanner."
+        : "Sign in with your Exam Scanner account.";
+      signupNameField.hidden = !isSignup;
+      signupName.required = isSignup;
+      signupPasswordConfirmField.hidden = !isSignup;
+      signupPasswordConfirm.required = isSignup;
+      signupPassword.autocomplete = isSignup ? "new-password" : "current-password";
+      signupPassword.minLength = isSignup ? 8 : 0;
+      signupSubmit.textContent = isSignup ? "Create account" : "Log in";
+      toggleAuthMode.textContent = isSignup
+        ? "Already have an account? Log in"
+        : "Need an account? Sign up";
+      signupForm.reset();
+      signupPasswordConfirm.setCustomValidity("");
+      signupMessage.textContent = "";
+    }
+
+    function updateAuthControls(session) {
+      const user = session && session.user;
+      authUser.hidden = !user;
+      authUser.textContent = user ? `Signed in as ${user.email}` : "";
+      openSignupButton.hidden = Boolean(user);
+      signOutButton.hidden = !user;
+    }
+
+    function closeSignup() {
+      signupDialog.hidden = true;
+      signupMessage.textContent = "";
+      signupForm.reset();
+      signupPasswordConfirm.setCustomValidity("");
+      (openSignupButton.hidden ? signOutButton : openSignupButton).focus();
+    }
+
+    openSignupButton.addEventListener("click", () => {
+      signupDialog.hidden = false;
+      if (!authClient) {
+        signupMessage.textContent = "Account service could not load. Check your connection and try again.";
+      }
+      if (authMode === "signup") signupName.focus();
+      else document.querySelector("#signup-email").focus();
+    });
+    document.querySelector("#close-signup").addEventListener("click", closeSignup);
+    document.querySelector("#cancel-signup").addEventListener("click", closeSignup);
+    toggleAuthMode.addEventListener("click", () => {
+      setAuthMode(authMode === "signup" ? "login" : "signup");
+      if (authMode === "signup") signupName.focus();
+      else document.querySelector("#signup-email").focus();
+    });
+    signupDialog.addEventListener("click", (event) => {
+      if (event.target === signupDialog) closeSignup();
+    });
+    signupForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!authClient) {
+        signupMessage.textContent = "Account service could not load. Check your connection and try again.";
+        return;
+      }
+      if (authMode === "signup" && signupPassword.value !== signupPasswordConfirm.value) {
+        signupPasswordConfirm.setCustomValidity("Passwords do not match.");
+        signupPasswordConfirm.reportValidity();
+        return;
+      }
+      signupPasswordConfirm.setCustomValidity("");
+      signupSubmit.disabled = true;
+      toggleAuthMode.disabled = true;
+      signupMessage.textContent = authMode === "signup" ? "Creating your account..." : "Signing in...";
+      try {
+        if (authMode === "signup") {
+          const { data, error } = await authClient.auth.signUp({
+            email: document.querySelector("#signup-email").value.trim(),
+            password: signupPassword.value,
+            options: { data: { full_name: signupName.value.trim() } }
+          });
+          if (error) throw error;
+          signupPassword.value = "";
+          signupPasswordConfirm.value = "";
+          signupMessage.textContent = data.session
+            ? "Your account is ready and you are signed in."
+            : "Account created. Check your email for a confirmation link before signing in.";
+        } else {
+          const { error } = await authClient.auth.signInWithPassword({
+            email: document.querySelector("#signup-email").value.trim(),
+            password: signupPassword.value
+          });
+          if (error) throw error;
+          signupPassword.value = "";
+          signupMessage.textContent = "You are signed in.";
+        }
+      } catch (error) {
+        console.error("Supabase authentication request failed.", error);
+        signupMessage.textContent = error.message || "Authentication failed. Please try again.";
+      } finally {
+        signupSubmit.disabled = false;
+        toggleAuthMode.disabled = false;
+      }
+    });
+    signupPasswordConfirm.addEventListener("input", () => signupPasswordConfirm.setCustomValidity(""));
+    signupDialog.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeSignup();
+    });
+    signOutButton.addEventListener("click", async () => {
+      if (!authClient) {
+        showNotice("Account service could not load. Check your connection and try again.");
+        return;
+      }
+      signOutButton.disabled = true;
+      try {
+        const { error } = await authClient.auth.signOut();
+        if (error) throw error;
+      } catch (error) {
+        console.error("Unable to sign out from Supabase.", error);
+        showNotice(error.message || "Unable to sign out. Please try again.");
+      } finally {
+        signOutButton.disabled = false;
+      }
+    });
+    if (authClient) {
+      authClient.auth.onAuthStateChange((_event, session) => updateAuthControls(session));
+      authClient.auth.getSession().then(({ data, error }) => {
+        if (error) {
+          console.error("Unable to restore the Supabase session.", error);
+          showNotice(error.message || "Unable to restore your account session.");
+          return;
+        }
+        updateAuthControls(data.session);
+      });
+    } else {
+      showNotice("Account service could not load. Signup and login are unavailable until the service is reachable.");
+    }
 
     renderSubjects();
     renderKey();

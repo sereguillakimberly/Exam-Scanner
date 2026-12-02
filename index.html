@@ -340,6 +340,12 @@
     .signup-message { margin: 12px 0 0; color: #865923; font-size: 10px; line-height: 1.5; }
     .signup-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
     .signup-toggle { display: block; margin-top: 14px; }
+    .google-auth-button { width: 100%; height: 42px; display: flex; align-items: center; justify-content: center; gap: 9px; border: 1px solid #dce3da; border-radius: 6px; background: white; color: #263b2f; cursor: pointer; font-size: 11px; font-weight: 700; }
+    .google-auth-button:hover { background: #f7faf7; border-color: #b9c8bb; }
+    .google-auth-button:disabled { cursor: wait; opacity: .65; }
+    .google-auth-mark { width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; color: #4285f4; font-family: Arial, sans-serif; font-size: 16px; font-weight: 700; }
+    .auth-divider { display: flex; align-items: center; gap: 10px; margin: 14px 0 2px; color: #87938b; font-size: 9px; }
+    .auth-divider::before, .auth-divider::after { content: ""; height: 1px; flex: 1; background: #e7ece7; }
     .camera-dialog { position: fixed; z-index: 20; inset: 0; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(23,39,29,.68); }
     .camera-dialog.is-open { display: flex; }
     .camera-card { width: min(620px, 100%); overflow: hidden; border-radius: 12px; background: white; box-shadow: 0 18px 70px rgba(0,0,0,.24); }
@@ -520,6 +526,11 @@
         <button class="camera-close" id="close-signup" type="button" aria-label="Close signup form">×</button>
       </div>
       <p class="signup-description" id="signup-description">Create an account or sign in to Exam Scanner.</p>
+      <button class="google-auth-button" id="google-auth-button" type="button">
+        <span class="google-auth-mark" aria-hidden="true">G</span>
+        <span>Continue with Google</span>
+      </button>
+      <div class="auth-divider"><span>or use email</span></div>
       <form class="signup-form" id="signup-form">
         <div id="signup-name-field">
           <label for="signup-name">Full name</label>
@@ -589,6 +600,7 @@
     const signupSubmit = document.querySelector("#signup-submit");
     const toggleAuthMode = document.querySelector("#toggle-auth-mode");
     const signupMessage = document.querySelector("#signup-message");
+    const googleAuthButton = document.querySelector("#google-auth-button");
     const authUser = document.querySelector("#auth-user");
     const openSignupButton = document.querySelector("#open-signup");
     const signOutButton = document.querySelector("#sign-out");
@@ -1480,6 +1492,28 @@
       setAuthMode(authMode === "signup" ? "login" : "signup");
       if (authMode === "signup") signupName.focus();
       else document.querySelector("#signup-email").focus();
+    });
+    googleAuthButton.addEventListener("click", async () => {
+      if (!authClient) {
+        signupMessage.textContent = "Account service could not load. Check your connection and try again.";
+        return;
+      }
+      googleAuthButton.disabled = true;
+      signupMessage.textContent = "Connecting to Google...";
+      try {
+        const { error } = await authClient.auth.signInWithOAuth({
+          provider: "google",
+          options: {
+            redirectTo: window.location.href.split("#")[0],
+            queryParams: { prompt: "select_account" }
+          }
+        });
+        if (error) throw error;
+      } catch (error) {
+        console.error("Google authentication request failed.", error);
+        signupMessage.textContent = error.message || "Google sign-in failed. Please try again.";
+        googleAuthButton.disabled = false;
+      }
     });
     signupDialog.addEventListener("click", (event) => {
       if (event.target === signupDialog) closeSignup();

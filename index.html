@@ -1807,10 +1807,13 @@
         else if(previousOwner&&previousOwner!==user.id){applyWorkspaceData({version:1,subjects:[],activeSubject:"",savedKeys:{},students:[],results:[]});}
         localStorage.setItem(CLOUD_OWNER_KEY,user.id);cloudReady=true;cloudLoadingUserId=null;
         if(data&&data.data){cloudStatus.textContent="Your cloud workspace is loaded";}
-        else{cloudStatus.textContent="Backing up this browser’s existing workspace…";await syncWorkspaceToCloud();}
+        else{cloudStatus.textContent="Cloud backup is available with Pro Teacher.";}
         await refreshBillingStatus(true);
         if(billingSnapshot.plan==="pro"&&billingSnapshot.status==="active"&&billingSnapshot.period_end&&new Date(billingSnapshot.period_end)>new Date()){
+          if(!data||!data.data){cloudStatus.textContent="Backing up this browser’s existing workspace…";await syncWorkspaceToCloud();}
           await loadCloudBackupHistory();await loadCloudAuditTrail();
+        }else{
+          cloudStatus.textContent="Cloud backup is included with Pro Teacher.";
         }
       }catch(error){console.error("Unable to load your private cloud workspace.",error);cloudReady=false;cloudLoadingUserId=null;cloudStatus.textContent="Cloud database setup is required";showNotice("Cloud sync could not start. Run the Supabase Phase 2 SQL setup, then sign out and sign in again.");}
     }

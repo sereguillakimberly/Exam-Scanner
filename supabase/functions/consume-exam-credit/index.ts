@@ -27,5 +27,5 @@ Deno.serve(async (req) => {
   });
   const result = await rpc.json();
   if (!rpc.ok) return json({ error: "Could not verify your plan allowance. Please try again." }, 500);
-  return json(result, result.allowed ? 200 : 402);
+  return json(result);
 });

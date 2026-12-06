@@ -566,7 +566,13 @@
     const SUPABASE_URL = "https://nzafbgamjkazvutwmqyt.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_UZY7Ia47HA_dWeGTJ6Zi8A_AZmAdcin";
     const authClient = window.supabase
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+          auth: {
+            autoRefreshToken: true,
+            persistSession: true,
+            detectSessionInUrl: true
+          }
+        })
       : null;
     const examNames = {
       "term-exam": "Term Exam"
@@ -1441,6 +1447,9 @@
     });
 
     function setAuthMode(mode) {
+      // Keep the email address when switching between sign-up and login.
+      const emailInput = document.querySelector("#signup-email");
+      const previousEmail = emailInput.value.trim();
       authMode = mode;
       const isSignup = mode === "signup";
       signupTitle.textContent = isSignup ? "Create your account" : "Log in";
@@ -1458,8 +1467,33 @@
         ? "Already have an account? Log in"
         : "Need an account? Sign up";
       signupForm.reset();
+      emailInput.value = previousEmail;
       signupPasswordConfirm.setCustomValidity("");
       signupMessage.textContent = "";
+    }
+
+    function getAuthErrorMessage(error) {
+      const message = String(error?.message || "");
+      const normalized = message.toLowerCase();
+      if (normalized.includes("invalid login credentials")) {
+        return "Incorrect email or password. Check your details, or create an account first.";
+      }
+      if (normalized.includes("email not confirmed")) {
+        return "Your email is not verified yet. Open the confirmation link sent to your inbox, then try logging in again.";
+      }
+      if (normalized.includes("user already registered")) {
+        return "This email already has an account. Switch to Log in instead.";
+      }
+      if (normalized.includes("password should be at least")) {
+        return "Use a password with at least 8 characters.";
+      }
+      if (normalized.includes("rate limit") || normalized.includes("too many requests")) {
+        return "Too many attempts. Please wait a few minutes and try again.";
+      }
+      if (normalized.includes("failed to fetch") || normalized.includes("network")) {
+        return "Cannot reach the account service. Check your internet connection and try again.";
+      }
+      return message || "Authentication failed. Please try again.";
     }
 
     function updateAuthControls(session) {
@@ -1511,7 +1545,7 @@
         if (error) throw error;
       } catch (error) {
         console.error("Google authentication request failed.", error);
-        signupMessage.textContent = error.message || "Google sign-in failed. Please try again.";
+        signupMessage.textContent = getAuthErrorMessage(error);
         googleAuthButton.disabled = false;
       }
     });
@@ -1536,9 +1570,12 @@
       try {
         if (authMode === "signup") {
           const { data, error } = await authClient.auth.signUp({
-            email: document.querySelector("#signup-email").value.trim(),
+            email: document.querySelector("#signup-email").value.trim().toLowerCase(),
             password: signupPassword.value,
-            options: { data: { full_name: signupName.value.trim() } }
+            options: {
+              data: { full_name: signupName.value.trim() },
+              emailRedirectTo: `${window.location.origin}${window.location.pathname}`
+            }
           });
           if (error) throw error;
           signupPassword.value = "";
@@ -1548,7 +1585,7 @@
             : "Account created. Check your email for a confirmation link before signing in.";
         } else {
           const { error } = await authClient.auth.signInWithPassword({
-            email: document.querySelector("#signup-email").value.trim(),
+            email: document.querySelector("#signup-email").value.trim().toLowerCase(),
             password: signupPassword.value
           });
           if (error) throw error;
@@ -1557,7 +1594,7 @@
         }
       } catch (error) {
         console.error("Supabase authentication request failed.", error);
-        signupMessage.textContent = error.message || "Authentication failed. Please try again.";
+        signupMessage.textContent = getAuthErrorMessage(error);
       } finally {
         signupSubmit.disabled = false;
         toggleAuthMode.disabled = false;
@@ -1578,7 +1615,7 @@
         if (error) throw error;
       } catch (error) {
         console.error("Unable to sign out from Supabase.", error);
-        showNotice(error.message || "Unable to sign out. Please try again.");
+        showNotice(getAuthErrorMessage(error));
       } finally {
         signOutButton.disabled = false;
       }
@@ -1588,10 +1625,13 @@
       authClient.auth.getSession().then(({ data, error }) => {
         if (error) {
           console.error("Unable to restore the Supabase session.", error);
-          showNotice(error.message || "Unable to restore your account session.");
+          showNotice(getAuthErrorMessage(error));
           return;
         }
         updateAuthControls(data.session);
+      }).catch((error) => {
+        console.error("Unable to connect to the Supabase authentication service.", error);
+        showNotice(getAuthErrorMessage(error));
       });
     } else {
       showNotice("Account service could not load. Signup and login are unavailable until the service is reachable.");

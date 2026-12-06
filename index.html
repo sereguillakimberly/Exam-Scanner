@@ -696,7 +696,9 @@
     const gradeButton = document.querySelector("#grade-button");
     const gradeHint = document.querySelector("#grade-hint");
     const billingStatus=document.querySelector("#billing-status");
-    const billingUsage=document.querySelector("#billing-usage");\n    const billingHistory=document.querySelector("#billing-history");\n    const billingHistoryRows=document.querySelector("#billing-history-rows");
+    const billingUsage=document.querySelector("#billing-usage");
+    const billingHistory=document.querySelector("#billing-history");
+    const billingHistoryRows=document.querySelector("#billing-history-rows");
     const upgradeProButton=document.querySelector("#upgrade-pro-button");
     let billingSnapshot={plan:"starter",status:"active",monthly_graded_count:0,period_end:null};
 
@@ -1658,6 +1660,7 @@
       signupPassword.labels[0].textContent = isReset ? "New password" : "Password";
       signupPasswordConfirm.labels[0].textContent = isReset ? "Confirm new password" : "Confirm password";
       signupSubmit.textContent = isReset ? "Update password" : isSignup ? "Create account" : "Log in";
+      toggleAuthMode.textContent = isSignup ? "Already have an account? Log in" : "Don’t have an account? Sign up";
       toggleAuthMode.hidden = isReset;
       forgotPasswordButton.hidden = mode !== "login";
       googleAuthButton.hidden = isReset;
@@ -1711,7 +1714,8 @@
       const summary=document.createElement("span");
       summary.textContent=isOwner?"Owner account: unlimited grading, all Pro features, and no subscription required.":`This month: ${used} of ${limit} answer sheets graded.`;
       const strong=document.createElement("strong");
-      const daysLeft=billingSnapshot.period_end?Math.ceil((new Date(billingSnapshot.period_end)-new Date())/86400000):null;\n      strong.textContent=isOwner?" Complimentary owner access.":(isPro&&billingSnapshot.period_end?(daysLeft<=7?` Pro access expires in ${Math.max(0,daysLeft)} day(s), on ${new Date(billingSnapshot.period_end).toLocaleDateString()}. Renew to keep Pro features.`:` Pro access until ${new Date(billingSnapshot.period_end).toLocaleDateString()}.`):" Upgrade to Pro for 500 answer sheets per month.");
+      const daysLeft=billingSnapshot.period_end?Math.ceil((new Date(billingSnapshot.period_end)-new Date())/86400000):null;
+      strong.textContent=isOwner?" Complimentary owner access.":(isPro&&billingSnapshot.period_end?(daysLeft<=7?` Pro access expires in ${Math.max(0,daysLeft)} day(s), on ${new Date(billingSnapshot.period_end).toLocaleDateString()}. Renew to keep Pro features.`:` Pro access until ${new Date(billingSnapshot.period_end).toLocaleDateString()}.`):" Upgrade to Pro for 500 answer sheets per month.");
       billingUsage.append(summary,strong);
       upgradeProButton.textContent=isOwner?"Owner account · No payment required":(isPro?"Renew Pro · ₱299":"Upgrade with GCash · ₱299/month");
       upgradeProButton.disabled=isOwner||!authClient;

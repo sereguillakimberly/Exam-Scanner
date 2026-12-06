@@ -822,6 +822,11 @@
 
     function addSubject() {
       const name = subjectNameInput.value.trim();
+      const hasProPlan=billingSnapshot.plan==="pro"&&billingSnapshot.status==="active"&&billingSnapshot.period_end&&new Date(billingSnapshot.period_end)>new Date();
+      if(!hasProPlan&&subjects.length>=2){
+        showNotice("Starter includes up to 2 subjects. Upgrade to Pro Teacher for unlimited subjects.");
+        return;
+      }
       if (!name) {
         showNotice("Enter a subject name before adding it.");
         subjectNameInput.focus();
@@ -1538,6 +1543,7 @@
       clearNotice();
       if (gradeButton.disabled) return;
 
+      if(!authClient){showNotice("The account service is unavailable. Please refresh and try again.");return;}
       const {data:sessionData}=await authClient.auth.getSession();
       if(!sessionData.session){showNotice("Please sign in to grade answer sheets and track your monthly free allowance.");openSignupButton.click();return;}
       gradeButton.disabled=true;

@@ -2134,7 +2134,7 @@
     let deferredInstallPrompt=null;
     function updateNetworkStatus(){
       const online=navigator.onLine;
-      networkStatus.textContent=online?"Online · scans stay on this device":"Offline · local tools remain available";
+      networkStatus.textContent=online?"Online · app ready":"Offline · saved app shell available";
       networkDot.style.background=online?"#4a9b69":"#c18b38";
     }
     window.addEventListener("online",updateNetworkStatus);

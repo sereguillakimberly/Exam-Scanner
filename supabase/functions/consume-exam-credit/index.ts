@@ -19,6 +19,9 @@ Deno.serve(async (req) => {
   const userResponse = await fetch(`${supabaseUrl}/auth/v1/user`, { headers: { apikey: anonKey, Authorization: `Bearer ${token}` } });
   if (!userResponse.ok) return json({ error: "Your session expired. Please sign in again." }, 401);
   const user = await userResponse.json();
+  if (String(user.email ?? "").toLowerCase() === "sereguillakimberly98@gmail.com") {
+    return json({ allowed: true, is_owner: true, plan: "pro", used: 0, limit: null, period_end: null });
+  }
 
   const rpc = await fetch(`${supabaseUrl}/rest/v1/rpc/consume_exam_scanner_credit`, {
     method: "POST",

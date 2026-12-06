@@ -414,6 +414,24 @@
     .cloud-backup-panel select{max-width:240px;min-width:170px;padding:7px;border:1px solid #dce4dc;border-radius:6px;background:#fff;color:#34483b;font-size:11px}
     @media(max-width:760px){.cloud-controls{width:100%;margin:0 0 10px}.scanner-nav{flex-wrap:wrap;padding-block:10px}#cloud-status{max-width:none}}
   .cloud-audit-details{margin:8px 0 14px;font-size:11px;color:#64766a}.cloud-audit-details summary{cursor:pointer}.cloud-audit-details ul{margin:8px 0;padding-left:20px;line-height:1.8}
+
+    .billing-panel{margin:0 0 20px;padding:20px;border:1px solid #dfe7dc;border-radius:12px;background:#fff}
+    .billing-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:15px}
+    .billing-heading h2{margin:0;font-family:var(--display);font-size:17px;letter-spacing:-.03em}
+    .billing-heading p{margin:5px 0 0;color:#748176;font-size:10px;line-height:1.5}
+    .billing-status{padding:6px 9px;border-radius:20px;background:#edf5eb;color:#356b48;font-size:10px;font-weight:700;white-space:nowrap}
+    .billing-plans{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .billing-plan{padding:15px;border:1px solid #e2e8df;border-radius:9px;background:#fbfcfa}
+    .billing-plan.pro{border-color:#8eaa91;background:#f4f8f1}
+    .billing-plan h3{margin:0;font-family:var(--display);font-size:13px}
+    .billing-price{margin:7px 0 10px;font-family:var(--display);font-size:26px;font-weight:800;letter-spacing:-.05em}
+    .billing-price small{font-size:10px;font-weight:500;letter-spacing:0;color:#78857a}
+    .billing-plan ul{display:grid;gap:5px;margin:0;padding-left:16px;color:#627267;font-size:10px;line-height:1.45}
+    .billing-plan .small-button{margin-top:13px}
+    .billing-usage{margin-top:13px;padding-top:12px;border-top:1px solid #e8ede6;color:#68776d;font-size:10px;line-height:1.6}
+    .billing-usage strong{color:#315e40}
+    .billing-help{margin:10px 0 0;color:#859087;font-size:9px;line-height:1.5}
+    @media(max-width:600px){.billing-heading{flex-direction:column}.billing-plans{grid-template-columns:1fr}}
   </style>
 </head>
 <body>
@@ -441,6 +459,28 @@
         <h1>Answer Sheet Scanner</h1>
         <p>Print a scanner-ready answer sheet, capture the student's marked bubbles, and get an automatic score.</p>
       </div>
+    </section>
+
+
+    <section class="billing-panel" aria-labelledby="billing-title">
+      <div class="billing-heading">
+        <div><h2 id="billing-title">Choose your teacher plan</h2><p>Start free, then upgrade when your classes need more grading capacity.</p></div>
+        <span class="billing-status" id="billing-status">Starter · Free</span>
+      </div>
+      <div class="billing-plans">
+        <article class="billing-plan">
+          <h3>Starter</h3><div class="billing-price">₱0 <small>/ forever</small></div>
+          <ul><li>20 graded answer sheets each month</li><li>Up to 2 subjects</li><li>Basic scanning, grading and result history</li></ul>
+          <button class="small-button" id="starter-plan-button" type="button" disabled>Included free</button>
+        </article>
+        <article class="billing-plan pro">
+          <h3>Pro Teacher</h3><div class="billing-price">₱299 <small>/ month</small></div>
+          <ul><li>500 graded answer sheets each month</li><li>Unlimited subjects and roster entries</li><li>Assessment analytics, progress reports and cloud backups</li></ul>
+          <button class="small-button primary" id="upgrade-pro-button" type="button">Upgrade with GCash</button>
+        </article>
+      </div>
+      <div class="billing-usage" id="billing-usage">Sign in to track your monthly grading allowance.</div>
+      <p class="billing-help">Pro renewals are currently manual: purchase another month before your access expires. Payments are activated only after PayMongo confirms them securely. GCash checkout will be available after the owner configures PayMongo.</p>
     </section>
 
     <section class="subject-panel" aria-labelledby="subject-heading">
@@ -642,6 +682,11 @@
     const studentName = document.querySelector("#student-name");
     const gradeButton = document.querySelector("#grade-button");
     const gradeHint = document.querySelector("#grade-hint");
+    const billingStatus=document.querySelector("#billing-status");
+    const billingUsage=document.querySelector("#billing-usage");
+    const upgradeProButton=document.querySelector("#upgrade-pro-button");
+    let billingSnapshot={plan:"starter",status:"active",monthly_graded_count:0,period_end:null};
+
     const notice = document.querySelector("#app-notice");
     const scanStatus = document.querySelector("#scan-status");
     const printSheetButton = document.querySelector("#print-sheet");
@@ -1489,9 +1534,26 @@
       }, "image/jpeg", 0.92);
     });
 
-    gradeButton.addEventListener("click", () => {
+    gradeButton.addEventListener("click", async () => {
       clearNotice();
       if (gradeButton.disabled) return;
+
+      const {data:sessionData}=await authClient.auth.getSession();
+      if(!sessionData.session){showNotice("Please sign in to grade answer sheets and track your monthly free allowance.");openSignupButton.click();return;}
+      gradeButton.disabled=true;
+      gradeHint.textContent="Checking your monthly grading allowance…";
+      const {data:credit,error:creditError}=await authClient.functions.invoke("consume-exam-credit");
+      if(creditError||!credit){
+        showNotice("Unable to verify your plan allowance. Please check your connection and try again.");
+        updateGradeState();
+        return;
+      }
+      if(!credit.allowed){
+        showNotice(`You have used ${credit.used} of ${credit.limit} answer sheets this month. Upgrade to Pro for 500 monthly answer sheets.`);
+        updateGradeState();
+        return;
+      }
+      renderBillingStatus({plan:credit.plan,status:"active",monthly_graded_count:credit.used,period_end:credit.period_end});
       const score = responses.reduce((total, response, index) => total + (response === keys[index] ? 1 : 0), 0);
       const wrongAnswers = responses.reduce((wrong, response, index) => {
         if (response !== keys[index]) {
@@ -1616,6 +1678,57 @@
       authUser.textContent = user ? `Signed in as ${user.email}` : "";
       openSignupButton.hidden = Boolean(user);
       signOutButton.hidden = !user;
+      refreshBillingStatus(Boolean(user));
+
+    }
+
+
+    function renderBillingStatus(data){
+      billingSnapshot=data||{plan:"starter",status:"active",monthly_graded_count:0,period_end:null};
+      const isPro=billingSnapshot.plan==="pro"&&billingSnapshot.status==="active"&&billingSnapshot.period_end&&new Date(billingSnapshot.period_end)>new Date();
+      const limit=isPro?500:20;
+      const used=Number(billingSnapshot.monthly_graded_count)||0;
+      billingStatus.textContent=isPro?"Pro Teacher · Active":"Starter · Free";
+      billingUsage.innerHTML="";
+      const summary=document.createElement("span");
+      summary.textContent=`This month: ${used} of ${limit} answer sheets graded.`;
+      const strong=document.createElement("strong");
+      strong.textContent=isPro&&billingSnapshot.period_end?` Pro access until ${new Date(billingSnapshot.period_end).toLocaleDateString()}.`:" Upgrade to Pro for 500 answer sheets per month.";
+      billingUsage.append(summary,strong);
+      upgradeProButton.textContent=isPro?"Renew Pro · ₱299":"Upgrade with GCash · ₱299/month";
+      upgradeProButton.disabled=!authClient;
+    }
+    async function refreshBillingStatus(signedIn){
+      if(!signedIn||!authClient){renderBillingStatus(null);billingUsage.textContent="Sign in to track your monthly grading allowance.";return;}
+      const {data,error}=await authClient.from("exam_scanner_billing").select("plan,status,monthly_graded_count,period_end").maybeSingle();
+      if(error){console.warn("Billing status is not configured yet.",error);billingUsage.textContent="Billing setup is pending. Run supabase/billing.sql in your Supabase project.";return;}
+      renderBillingStatus(data);
+    }
+    upgradeProButton.addEventListener("click",async()=>{
+      if(!authClient){showNotice("The account service is unavailable. Please refresh and sign in.");return;}
+      const {data:sessionData}=await authClient.auth.getSession();
+      if(!sessionData.session){showNotice("Please sign in or create a teacher account before upgrading.");openSignupButton.click();return;}
+      upgradeProButton.disabled=true;upgradeProButton.textContent="Opening secure checkout…";
+      try{
+        const {data,error}=await authClient.functions.invoke("create-checkout-session");
+        if(error)throw error;
+        if(!data||!data.checkout_url)throw new Error(data?.error||"Checkout could not be started.");
+        window.location.assign(data.checkout_url);
+      }catch(error){
+        console.error("Unable to start PayMongo checkout.",error);
+        showNotice(error.message||"Payment setup is not ready. The owner must configure PayMongo first.");
+        upgradeProButton.disabled=false;
+        upgradeProButton.textContent="Upgrade with GCash · ₱299/month";
+      }
+    });
+    const paymentReturn=new URLSearchParams(window.location.search).get("payment");
+    if(paymentReturn==="return"){
+      showNotice("Thank you. We are waiting for PayMongo's secure payment confirmation. Your Pro plan will activate after the verified webhook arrives.");
+      window.history.replaceState({},document.title,window.location.pathname);
+      setTimeout(()=>refreshBillingStatus(Boolean(cloudUserId)),1200);
+    }else if(paymentReturn==="cancelled"){
+      showNotice("Checkout was cancelled. No Pro access was added.");
+      window.history.replaceState({},document.title,window.location.pathname);
     }
 
     function getWorkspaceData(){return {version:1,subjects:subjects.slice(),activeSubject:activeSubject,savedKeys:savedKeys,students:students.slice(),results:results.slice(0,100)};}

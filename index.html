@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f6f1">
+  <meta name="theme-color" content="#f4f6f1">\n  <meta name="apple-mobile-web-app-capable" content="yes">\n  <meta name="apple-mobile-web-app-status-bar-style" content="default">\n  <meta name="apple-mobile-web-app-title" content="Exam Scanner">\n  <link rel="manifest" href="./manifest.webmanifest">\n  <link rel="icon" href="./icon.svg" type="image/svg+xml">\n  <link rel="apple-touch-icon" href="./icon.svg">
   <meta name="description" content="Print a scanner-ready bubble answer sheet, scan student responses in your browser, and grade classroom exams automatically.">
   <title>ExamScanner — Multiple-choice Exam Scanner</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -438,6 +438,15 @@
     .admin-invite-form{display:grid;grid-template-columns:1.1fr 1.2fr .8fr auto;gap:9px;align-items:end;margin-bottom:14px}.admin-field label{display:block;margin-bottom:6px;color:#58695d;font-size:10px;font-weight:700}.admin-field input,.admin-field select,.admin-account-role{width:100%;min-height:38px;padding:0 10px;border:1px solid #d9e2d7;border-radius:6px;background:#fff;color:#263b2f;font:inherit;font-size:11px}
     .admin-table-wrap{overflow-x:auto}.admin-table{width:100%;border-collapse:collapse;font-size:11px}.admin-table th,.admin-table td{padding:10px 8px;border-top:1px solid #edf0eb;text-align:left;white-space:nowrap}.admin-table th{color:#78857b;font-size:9px;letter-spacing:.08em;text-transform:uppercase}.admin-account-status{color:#637368;font-size:10px}.admin-message{min-height:16px;margin:8px 0 0!important;color:#356b48!important}.admin-role-save{min-height:30px;padding:0 10px;border:1px solid #b8cbbb;border-radius:5px;background:#f6faf5;color:#315e40;cursor:pointer;font-size:10px;font-weight:700}
     @media(max-width:720px){.admin-invite-form{grid-template-columns:1fr 1fr}.admin-invite-form button{min-height:38px}}
+
+    .pwa-install-button{min-height:34px;padding:0 11px;border:1px solid #b7c9b9;border-radius:7px;background:#f6faf5;color:#315e40;font-size:10px;font-weight:700;cursor:pointer}
+    .pwa-install-button[hidden]{display:none}
+    .admin-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:14px 0 18px}
+    .admin-metric{padding:12px;border:1px solid #e4ebe1;border-radius:8px;background:#f8faf6}
+    .admin-metric span{display:block;color:#718075;font-size:9px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+    .admin-metric strong{display:block;margin-top:7px;color:#274c35;font-family:var(--display);font-size:21px;letter-spacing:-.04em}
+    .admin-metric small{display:block;margin-top:4px;color:#859087;font-size:9px;line-height:1.4}
+    @media(max-width:680px){.scanner-nav{flex-wrap:wrap;gap:10px;padding:12px 0}.local-note{font-size:9px}.pwa-install-button{margin-left:auto}.admin-metrics{grid-template-columns:1fr 1fr}.admin-metric strong{font-size:19px}}
   </style>
 </head>
 <body>
@@ -447,7 +456,7 @@
         <img class="header-school-logo" src="school-logo.jpg" alt="Eugenio V. Amores Memorial High School logo">
         <span>Exam Scanner</span>
       </a>
-      <span class="local-note"><span class="local-dot" aria-hidden="true"></span> Scans stay on this device</span>
+      <span class="local-note"><span class="local-dot" id="network-dot" aria-hidden="true"></span><span id="network-status" role="status">Scans stay on this device</span></span>\n      <button class="pwa-install-button" id="pwa-install-button" type="button" hidden>Install app</button>
       <span class="auth-user" id="auth-user" hidden></span>
       <div class="cloud-controls" id="cloud-controls" hidden>
         <span id="cloud-status" role="status">Cloud sync is not connected</span>
@@ -477,7 +486,7 @@
         <div class="admin-field"><label for="admin-invite-role">Account role</label><select id="admin-invite-role" name="role"><option value="teacher">Teacher</option><option value="admin">Administrator</option></select></div>
         <button class="small-button primary" id="admin-invite-submit" type="submit">Send invitation</button>
       </form>
-      <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Name / Email</th><th>Role</th><th>Action</th></tr></thead><tbody id="admin-account-list"><tr><td colspan="3">Loading accounts…</td></tr></tbody></table></div>
+      <div class="admin-metrics" id="admin-billing-metrics" aria-live="polite"><div class="admin-metric"><span>Teacher accounts</span><strong id="admin-teacher-count">—</strong></div><div class="admin-metric"><span>Active Pro</span><strong id="admin-pro-count">—</strong></div><div class="admin-metric"><span>Gross collections</span><strong id="admin-total-collections">—</strong><small>All confirmed payments, before fees</small></div><div class="admin-metric"><span>Last 30 days</span><strong id="admin-recent-collections">—</strong><small>Confirmed gross collections</small></div></div>\n      <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Name / Email</th><th>Role</th><th>Action</th></tr></thead><tbody id="admin-account-list"><tr><td colspan="3">Loading accounts…</td></tr></tbody></table></div>
       <p class="admin-message" id="admin-message" role="status" aria-live="polite"></p>
     </section>
 
@@ -740,7 +749,7 @@
     const adminInviteRole=document.querySelector("#admin-invite-role");
     const adminInviteSubmit=document.querySelector("#admin-invite-submit");
     const adminAccountList=document.querySelector("#admin-account-list");
-    const adminMessage=document.querySelector("#admin-message");
+    const adminMessage=document.querySelector("#admin-message");\n    const adminTeacherCount=document.querySelector("#admin-teacher-count");\n    const adminProCount=document.querySelector("#admin-pro-count");\n    const adminTotalCollections=document.querySelector("#admin-total-collections");\n    const adminRecentCollections=document.querySelector("#admin-recent-collections");
     let currentAccountRole="teacher", currentAccountIsOwner=false;
     let authMode = "signup";
     const resultCard = document.querySelector("#result-card");
@@ -1726,12 +1735,23 @@
         authUser.textContent=`Signed in as ${user.email} · ${currentAccountRole==="admin"?"Administrator":"Teacher"}`;
         adminPanel.hidden=currentAccountRole!=="admin";
         adminInviteRole.querySelector('option[value="admin"]').disabled=!currentAccountIsOwner;
-        if(currentAccountRole==="admin")loadAdminAccounts();
+        if(currentAccountRole==="admin"){loadAdminAccounts();loadAdminBillingSummary();}
       }catch(error){
         console.warn("Account role information is not available. Apply supabase/accounts.sql.",error);
         currentAccountRole=currentAccountIsOwner?"admin":"teacher";
         adminPanel.hidden=true;
       }
+    }
+
+    async function loadAdminBillingSummary(){
+      if(currentAccountRole!=="admin"||!authClient)return;
+      const {data,error}=await authClient.functions.invoke("manage-accounts",{body:{action:"billing_summary"}});
+      if(error||data?.error){console.warn("Admin billing summary unavailable.",data?.error||error);return;}
+      const money=value=>new Intl.NumberFormat("en-PH",{style:"currency",currency:"PHP",maximumFractionDigits:2}).format((Number(value)||0)/100);
+      adminTeacherCount.textContent=Number(data.teacher_accounts||0).toLocaleString("en-PH");
+      adminProCount.textContent=Number(data.active_pro_accounts||0).toLocaleString("en-PH");
+      adminTotalCollections.textContent=money(data.total_gross_centavos);
+      adminRecentCollections.textContent=money(data.last_30_days_gross_centavos);
     }
 
     async function loadAdminAccounts(){

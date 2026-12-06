@@ -40,6 +40,16 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch { return json({ error: "Invalid request body." }, 400); }
   const action = body?.action;
 
+  if (action === "billing_summary") {
+    const summaryResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/get_exam_scanner_admin_billing_summary`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ p_admin_user_id: caller.id }),
+    });
+    if (!summaryResponse.ok) return json({ error: "Could not load billing summary. Apply supabase/phase9.sql after the billing and accounts migrations." }, 500);
+    return json(await summaryResponse.json());
+  }
+
   if (action === "list") {
     const response = await fetch(
       `${supabaseUrl}/rest/v1/exam_scanner_profiles?select=id,email,full_name,role,created_at&order=created_at.asc`,

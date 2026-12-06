@@ -70,7 +70,9 @@ begin
 
   if v_row.period_end <= now() then
     update public.exam_scanner_billing
-    set monthly_graded_count = 0,
+    set plan = 'starter',
+        status = 'active',
+        monthly_graded_count = 0,
         period_start = now(),
         period_end = now() + interval '1 month',
         updated_at = now()

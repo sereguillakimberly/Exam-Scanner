@@ -25,3 +25,7 @@ Answer-sheet image files are never sent to Supabase. Before Phase 2 is configure
 ## Privacy and security
 
 Do not share passwords, OAuth client secrets, or Supabase service-role keys. Keep the SQL policies enabled. Do not disable Row Level Security on the Phase 2 tables.
+
+## Phase 3 intelligent assessment
+
+Phase 3 adds a local assessment analytics workspace. Item analysis identifies frequently missed questions from saved wrong-answer records. Student progress groups results by roster student ID, student number, or student name and shows average, latest score, and a simple latest-versus-previous trend. The assessment assistant provides transparent, rule-based class insights and remedial activity suggestions based on saved scores and item patterns. These insights are calculated in the browser; they do not call an external AI model or infer lesson topics from question numbers. Older results without wrong-answer details are excluded from item-level analysis. No new database tables or API secrets are required; these features use the existing Phase 2 workspace and RLS protections.

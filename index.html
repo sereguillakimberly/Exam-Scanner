@@ -824,7 +824,7 @@
 
     function addSubject() {
       const name = subjectNameInput.value.trim();
-      const hasProPlan=billingSnapshot.plan==="pro"&&billingSnapshot.status==="active"&&billingSnapshot.period_end&&new Date(billingSnapshot.period_end)>new Date();
+      const hasProPlan=billingSnapshot.is_owner||(billingSnapshot.plan==="pro"&&billingSnapshot.status==="active"&&billingSnapshot.period_end&&new Date(billingSnapshot.period_end)>new Date());
       if(!hasProPlan&&subjects.length>=2){
         showNotice("Starter includes up to 2 subjects. Upgrade to Pro Teacher for unlimited subjects.");
         return;
@@ -1561,7 +1561,7 @@
         updateGradeState();
         return;
       }
-      renderBillingStatus({plan:credit.plan,status:"active",monthly_graded_count:credit.used,period_end:credit.period_end});
+      renderBillingStatus({is_owner:Boolean(credit.is_owner),plan:credit.plan,status:"active",monthly_graded_count:credit.used,period_end:credit.period_end});
       const score = responses.reduce((total, response, index) => total + (response === keys[index] ? 1 : 0), 0);
       const wrongAnswers = responses.reduce((wrong, response, index) => {
         if (response !== keys[index]) {
@@ -1693,18 +1693,19 @@
 
     function renderBillingStatus(data){
       billingSnapshot=data||{plan:"starter",status:"active",monthly_graded_count:0,period_end:null};
-      const isPro=billingSnapshot.plan==="pro"&&billingSnapshot.status==="active"&&billingSnapshot.period_end&&new Date(billingSnapshot.period_end)>new Date();
-      const limit=isPro?500:20;
+      const isOwner=Boolean(billingSnapshot.is_owner);
+      const isPro=isOwner||(billingSnapshot.plan==="pro"&&billingSnapshot.status==="active"&&billingSnapshot.period_end&&new Date(billingSnapshot.period_end)>new Date());
+      const limit=isOwner?"Unlimited":(isPro?500:20);
       const used=Number(billingSnapshot.monthly_graded_count)||0;
-      billingStatus.textContent=isPro?"Pro Teacher · Active":"Starter · Free";
+      billingStatus.textContent=isOwner?"Owner · Lifetime Access":(isPro?"Pro Teacher · Active":"Starter · Free");
       billingUsage.innerHTML="";
       const summary=document.createElement("span");
-      summary.textContent=`This month: ${used} of ${limit} answer sheets graded.`;
+      summary.textContent=isOwner?"Owner account: unlimited grading, all Pro features, and no subscription required.":`This month: ${used} of ${limit} answer sheets graded.`;
       const strong=document.createElement("strong");
-      strong.textContent=isPro&&billingSnapshot.period_end?` Pro access until ${new Date(billingSnapshot.period_end).toLocaleDateString()}.`:" Upgrade to Pro for 500 answer sheets per month.";
+      strong.textContent=isOwner?" Complimentary owner access.":(isPro&&billingSnapshot.period_end?` Pro access until ${new Date(billingSnapshot.period_end).toLocaleDateString()}.`:" Upgrade to Pro for 500 answer sheets per month.");
       billingUsage.append(summary,strong);
-      upgradeProButton.textContent=isPro?"Renew Pro · ₱299":"Upgrade with GCash · ₱299/month";
-      upgradeProButton.disabled=!authClient;
+      upgradeProButton.textContent=isOwner?"Owner account · No payment required":(isPro?"Renew Pro · ₱299":"Upgrade with GCash · ₱299/month");
+      upgradeProButton.disabled=isOwner||!authClient;
       analyticsSection.hidden=!isPro;
       printReportsButton.disabled=!isPro;
       printReportsButton.title=isPro?"Print class reports":"Class reports are included with Pro Teacher.";
@@ -1713,6 +1714,12 @@
     }
     async function refreshBillingStatus(signedIn){
       if(!signedIn||!authClient){renderBillingStatus(null);billingUsage.textContent="Sign in to track your monthly grading allowance.";return;}
+      const {data:sessionData}=await authClient.auth.getSession();
+      const signedInEmail=String(sessionData.session?.user?.email??"").toLowerCase();
+      if(signedInEmail==="sereguillakimberly98@gmail.com"){
+        renderBillingStatus({is_owner:true,plan:"pro",status:"active",monthly_graded_count:0,period_end:null});
+        return;
+      }
       const {data,error}=await authClient.from("exam_scanner_billing").select("plan,status,monthly_graded_count,period_end").maybeSingle();
       if(error){console.warn("Billing status is not configured yet.",error);billingUsage.textContent="Billing setup is pending. Run supabase/billing.sql in your Supabase project.";return;}
       renderBillingStatus(data);

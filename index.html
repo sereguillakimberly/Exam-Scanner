@@ -404,6 +404,12 @@
     .student-meta-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}#student-roster-select{margin-bottom:10px}
     @media(max-width:800px){.student-form{grid-template-columns:1fr 1fr}.student-form button{grid-column:1/-1}}
     @media(max-width:520px){.student-panel-heading{flex-direction:column}.student-form{grid-template-columns:1fr}.student-form button{grid-column:auto}.student-meta-fields{grid-template-columns:1fr;gap:0}}
+      .cloud-controls{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-left:auto}
+    #cloud-status{font-size:10px;color:#64766a;max-width:190px}
+    .cloud-controls button{white-space:nowrap}
+    .cloud-backup-panel{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .cloud-backup-panel select{max-width:240px;min-width:170px;padding:7px;border:1px solid #dce4dc;border-radius:6px;background:#fff;color:#34483b;font-size:11px}
+    @media(max-width:760px){.cloud-controls{width:100%;margin:0 0 10px}.scanner-nav{flex-wrap:wrap;padding-block:10px}#cloud-status{max-width:none}}
   </style>
 </head>
 <body>
@@ -415,6 +421,11 @@
       </a>
       <span class="local-note"><span class="local-dot" aria-hidden="true"></span> Scans stay on this device</span>
       <span class="auth-user" id="auth-user" hidden></span>
+      <div class="cloud-controls" id="cloud-controls" hidden>
+        <span id="cloud-status" role="status">Cloud sync is not connected</span>
+        <button class="small-button" id="cloud-sync-now" type="button">Sync now</button>
+        <button class="small-button" id="cloud-export-backup" type="button">Download backup</button>
+      </div>
       <button class="signup-trigger" id="open-signup" type="button">Sign up / Log in</button>
       <button class="small-button" id="sign-out" type="button" hidden>Sign out</button>
     </nav>
@@ -442,6 +453,11 @@
     </section>
 
 
+    <div class="cloud-backup-panel" id="cloud-backup-panel" hidden>
+      <label class="field-label" for="cloud-backup-select">Cloud backup history</label>
+      <select id="cloud-backup-select"><option value="">No backups available</option></select>
+      <button class="small-button" id="cloud-restore-backup" type="button">Restore selected backup</button>
+    </div>
     <section class="student-panel" aria-labelledby="student-panel-title">
       <div class="student-panel-heading"><div><p class="eyebrow">Class roster</p><h2 id="student-panel-title">Students &amp; sections</h2><p class="student-panel-copy">Keep a local class list and select a student before grading.</p></div>
       <div class="student-tools"><button class="small-button" id="export-students" type="button">Export roster CSV</button><label class="small-button import-label" for="import-students">Import roster CSV</label><input id="import-students" type="file" accept=".csv,text/csv" hidden></div></div>
@@ -595,6 +611,12 @@
     document.querySelector("#copyright-year").textContent = new Date().getFullYear();
     const SUPABASE_URL = "https://nzafbgamjkazvutwmqyt.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_UZY7Ia47HA_dWeGTJ6Zi8A_AZmAdcin";
+    const cloudControls=document.querySelector("#cloud-controls");
+    const cloudStatus=document.querySelector("#cloud-status");
+    const cloudBackupPanel=document.querySelector("#cloud-backup-panel");
+    const cloudBackupSelect=document.querySelector("#cloud-backup-select");
+    let cloudUserId=null, cloudReady=false, cloudSyncTimer=null, cloudSyncBusy=false, cloudSyncQueued=false, applyingCloudData=false;
+    const CLOUD_OWNER_KEY="classscan-owner-id";
     const authClient = window.supabase
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
           auth: {
@@ -701,6 +723,7 @@
     function saveJson(key, value) {
       try {
         localStorage.setItem(key, JSON.stringify(value));
+        if (!applyingCloudData) queueCloudSync();
         return true;
       } catch (error) {
         console.error(`Unable to save ${key} to local storage.`, error);

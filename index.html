@@ -387,6 +387,23 @@
       .history-date { display: none; }
       .history-tools .small-button { padding-inline: 8px; font-size: 9px; }
     }
+  
+    /* Phase 1: class roster and reporting */
+    .student-panel{margin:0 0 20px;padding:20px;border:1px solid #e1e6df;border-radius:12px;background:#fff}
+    .student-panel-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
+    .student-panel-heading .eyebrow{margin:0 0 6px;font-size:9px}
+    .student-panel-heading h2{margin:0;font:700 18px var(--display);letter-spacing:-.04em}
+    .student-panel-copy{margin:6px 0 0;color:#718076;font-size:11px}
+    .student-tools{display:flex;flex-wrap:wrap;gap:7px}.import-label{display:inline-flex;align-items:center;cursor:pointer}
+    .student-form{display:grid;grid-template-columns:1fr 1.4fr .8fr 1fr auto;gap:8px;margin-top:17px}
+    .student-form .text-input{min-width:0}.roster-summary{display:flex;justify-content:space-between;gap:12px;margin-top:14px;color:#718076;font-size:10px}
+    .roster-summary strong{color:#315e43}.roster-list{max-height:230px;overflow:auto;margin-top:8px;border-top:1px solid #edf0eb}
+    .roster-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid #f0f2ee;font-size:11px}
+    .roster-row strong{display:block;color:#34483b}.roster-row small{display:block;margin-top:3px;color:#839087}
+    .roster-actions{display:flex;gap:6px}.roster-actions button{padding:5px 8px;border:1px solid #dce4dc;border-radius:6px;background:#fff;color:#42664e;font-size:10px;cursor:pointer}
+    .student-meta-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}#student-roster-select{margin-bottom:10px}
+    @media(max-width:800px){.student-form{grid-template-columns:1fr 1fr}.student-form button{grid-column:1/-1}}
+    @media(max-width:520px){.student-panel-heading{flex-direction:column}.student-form{grid-template-columns:1fr}.student-form button{grid-column:auto}.student-meta-fields{grid-template-columns:1fr;gap:0}}
   </style>
 </head>
 <body>
@@ -424,6 +441,13 @@
       <p class="subject-hint" id="subject-hint">Add a subject before printing or grading.</p>
     </section>
 
+
+    <section class="student-panel" aria-labelledby="student-panel-title">
+      <div class="student-panel-heading"><div><p class="eyebrow">Class roster</p><h2 id="student-panel-title">Students &amp; sections</h2><p class="student-panel-copy">Keep a local class list and select a student before grading.</p></div>
+      <div class="student-tools"><button class="small-button" id="export-students" type="button">Export roster CSV</button><label class="small-button import-label" for="import-students">Import roster CSV</label><input id="import-students" type="file" accept=".csv,text/csv" hidden></div></div>
+      <form id="student-form" class="student-form"><input class="text-input" id="roster-student-number" maxlength="40" placeholder="Student number (optional)" aria-label="Student number"><input class="text-input" id="roster-student-name" maxlength="100" placeholder="Student full name" aria-label="Student full name" required><input class="text-input" id="roster-grade" maxlength="40" placeholder="Grade level" aria-label="Grade level"><input class="text-input" id="roster-section" maxlength="60" placeholder="Section / class" aria-label="Section or class"><button class="small-button primary" type="submit">Add student</button></form>
+      <div class="roster-summary"><strong id="roster-count">0 students</strong><span id="roster-groups">No classes yet</span></div><div class="roster-list" id="roster-list"><p class="history-empty">Add students or import a CSV roster.</p></div>
+    </section>
     <section aria-labelledby="exam-type-heading">
       <h2 id="exam-type-heading" class="sr-only">Choose exam type</h2>
       <div class="exam-picker" role="group" aria-label="Exam type">
@@ -460,6 +484,9 @@
           <p class="scan-status" id="scan-status" role="status" aria-live="polite"></p>
           <label class="field-label" for="student-name">Student name</label>
           <input class="text-input" id="student-name" type="text" autocomplete="name" placeholder="Enter the student's name">
+
+          <label class="field-label" for="student-roster-select">Select from class roster (optional)</label><select class="text-input" id="student-roster-select"><option value="">Enter a student manually</option></select>
+          <div class="student-meta-fields"><div><label class="field-label" for="student-number">Student number</label><input class="text-input" id="student-number" maxlength="40" placeholder="Optional ID"></div><div><label class="field-label" for="student-class">Grade / section</label><input class="text-input" id="student-class" maxlength="100" placeholder="e.g. Grade 10 · Rizal"></div></div>
           <p class="privacy-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> Images are processed in your browser and are not uploaded.</p>
         </div>
       </article>
@@ -507,6 +534,7 @@
         <h2 id="history-title">Recent results <span id="history-count">(0)</span></h2>
         <div class="history-tools">
           <button class="text-button" id="export-results" type="button">Export CSV</button>
+          <button class="text-button" id="print-reports" type="button">Print / PDF report</button>
           <button class="text-button" id="clear-results" type="button">Clear history</button>
         </div>
       </div>
@@ -620,6 +648,11 @@
     const subjectNameInput = document.querySelector("#subject-name-input");
     const subjectList = document.querySelector("#subject-list");
     const subjectHint = document.querySelector("#subject-hint");
+
+    const rosterSelect=document.querySelector("#student-roster-select"),rosterList=document.querySelector("#roster-list"),rosterCount=document.querySelector("#roster-count"),rosterGroups=document.querySelector("#roster-groups"),studentNumberInput=document.querySelector("#student-number"),studentClassInput=document.querySelector("#student-class");
+    let students=loadJson("classscan-students",[]);
+    if(!Array.isArray(students)) students=[];
+    students=students.filter(st=>st&&typeof st.name==="string").map(st=>({id:String(st.id||("student-"+Math.random().toString(36).slice(2,10))),number:String(st.number||""),name:st.name.trim(),grade:String(st.grade||""),section:String(st.section||"")})).filter(st=>st.name);
     const LETTERS = ["A", "B", "C", "D"];
     const SHEET_LAYOUT = {
       widthMm: 210,
@@ -1135,6 +1168,7 @@
         if (!context) throw new Error("The browser couldn't prepare the scan image. Try another image or browser.");
         context.drawImage(bitmap, 0, 0, width, height);
         const imageData = context.getImageData(0, 0, width, height);
+        const lowResolution = Math.min(width, height) < 900;
         const observedMarkers = findRegistrationMarkers(imageData, width, height);
         const sourceMarkers = SHEET_LAYOUT.markerCentersMm.map((point) => ({
           x: point.x / SHEET_LAYOUT.widthMm,
@@ -1175,9 +1209,9 @@
         isScanning = false;
         renderResponses();
         if (needsReview.size) {
-          setScanStatus(`Detected ${questionTotal - needsReview.size} of ${questionTotal} answers. Check the highlighted questions and tap the correct bubbles before grading.`, false);
+          setScanStatus(`Detected ${questionTotal - needsReview.size} of ${questionTotal} answers. Check the highlighted questions and tap the correct bubbles before grading.${lowResolution ? " Image resolution is low; retake closer to the sheet for better accuracy." : ""}`, false);
         } else {
-          setScanStatus(`All ${questionTotal} answers were detected. Review the responses, enter the student's name, and grade.`, false);
+          setScanStatus(`All ${questionTotal} answers were detected. Review the responses, enter the student's name, and grade.${lowResolution ? " Image resolution is low; verify every answer carefully." : ""}`, false);
         }
       } catch (error) {
         if (sequence !== scanSequence) return;
@@ -1288,6 +1322,26 @@
       event.preventDefault();
       addSubject();
     });
+
+    function renderRoster(){
+      rosterSelect.innerHTML='<option value="">Enter a student manually</option>';
+      students.forEach(st=>{const o=document.createElement("option");o.value=st.id;o.textContent=[st.name,st.number].filter(Boolean).join(" · ");rosterSelect.appendChild(o);});
+      rosterList.innerHTML="";rosterCount.textContent=students.length+" student"+(students.length===1?"":"s");
+      const groups=new Set(students.map(st=>[st.grade,st.section].filter(Boolean).join(" · ")).filter(Boolean));rosterGroups.textContent=groups.size?groups.size+" grade / section group"+(groups.size===1?"":"s"):"No classes assigned yet";
+      if(!students.length){rosterList.innerHTML='<p class="history-empty">Add students or import a CSV roster.</p>';return;}
+      students.forEach(st=>{const row=document.createElement("div");row.className="roster-row";const info=document.createElement("div"),name=document.createElement("strong"),meta=document.createElement("small");name.textContent=st.name;meta.textContent=[st.number,st.grade,st.section].filter(Boolean).join(" · ")||"No class details";info.append(name,meta);
+        const actions=document.createElement("div");actions.className="roster-actions";const use=document.createElement("button");use.type="button";use.textContent="Select";use.addEventListener("click",()=>{rosterSelect.value=st.id;applyRosterStudent();studentName.focus();});
+        const del=document.createElement("button");del.type="button";del.textContent="Remove";del.addEventListener("click",()=>{if(!confirm("Remove "+st.name+" from the roster? Past results will remain."))return;students=students.filter(x=>x.id!==st.id);saveJson("classscan-students",students);renderRoster();});actions.append(use,del);row.append(info,actions);rosterList.appendChild(row);});
+    }
+    function applyRosterStudent(){const st=students.find(x=>x.id===rosterSelect.value);studentName.value=st?st.name:"";studentNumberInput.value=st?st.number:"";studentClassInput.value=st?[st.grade,st.section].filter(Boolean).join(" · "):"";updateGradeState();}
+    function parseCsv(text){const rows=[];let row=[],cell="",quoted=false;for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'&&quoted&&text[i+1]==='"'){cell+='"';i++;}else if(c==='"')quoted=!quoted;else if(c===","&&!quoted){row.push(cell);cell="";}else if((c==="\n"||c==="\r")&&!quoted){if(c==="\r"&&text[i+1]==="\n")i++;row.push(cell);if(row.some(v=>v.trim()))rows.push(row);row=[];cell="";}else cell+=c;}row.push(cell);if(row.some(v=>v.trim()))rows.push(row);return rows;}
+    function downloadCsv(filename,rows){const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+    document.querySelector("#student-form").addEventListener("submit",event=>{event.preventDefault();const name=document.querySelector("#roster-student-name").value.trim(),number=document.querySelector("#roster-student-number").value.trim();if(!name)return;if(number&&students.some(st=>st.number.toLowerCase()===number.toLowerCase())){showNotice("That student number is already in the roster.");return;}students.push({id:"student-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,6),number,name,grade:document.querySelector("#roster-grade").value.trim(),section:document.querySelector("#roster-section").value.trim()});if(!saveJson("classscan-students",students)){students.pop();return;}event.target.reset();renderRoster();showNotice("Student added to the class roster.");});
+    rosterSelect.addEventListener("change",applyRosterStudent);
+    document.querySelector("#export-students").addEventListener("click",()=>{if(!students.length){showNotice("There are no students to export.");return;}downloadCsv("exam-scanner-student-roster.csv",[["Student Number","Student Name","Grade","Section"],...students.map(st=>[st.number,st.name,st.grade,st.section])]);});
+    document.querySelector("#import-students").addEventListener("change",async event=>{const file=event.target.files&&event.target.files[0];if(!file)return;try{const rows=parseCsv(await file.text());if(rows.length<2)throw new Error("The CSV needs a header row and at least one student.");const headers=rows.shift().map(h=>h.trim().toLowerCase().replace(/[ _-]+/g,""));const col=(...names)=>headers.findIndex(h=>names.includes(h));const ni=col("studentname","name","fullname");if(ni<0)throw new Error("Include a Student Name or Name column.");const si=col("studentnumber","number","id","studentid"),gi=col("grade","gradelevel","yearlevel"),ci=col("section","class","classsection");let added=0,skipped=0;rows.forEach(row=>{const name=(row[ni]||"").trim(),number=si>=0?(row[si]||"").trim():"";if(!name||(number&&students.some(st=>st.number.toLowerCase()===number.toLowerCase()))){skipped++;return;}students.push({id:"student-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9),number,name,grade:gi>=0?(row[gi]||"").trim():"",section:ci>=0?(row[ci]||"").trim():""});added++;});if(!saveJson("classscan-students",students))return;renderRoster();showNotice("Imported "+added+" student(s). "+skipped+" blank or duplicate row(s) skipped.");}catch(error){showNotice(error.message||"Could not import this CSV file.");}finally{event.target.value="";}});
+    document.querySelector("#print-reports").addEventListener("click",()=>{if(!results.length){showNotice("There are no graded results to report.");return;}const list=results.filter(r=>!activeSubject||r.subject===activeSubject);if(!list.length){showNotice("No results for the selected subject.");return;}const safe=v=>String(v??"").replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));const avg=Math.round(list.reduce((n,r)=>n+(Number(r.percent)||0),0)/list.length);const rows=list.map(r=>"<tr><td>"+safe(r.name)+"</td><td>"+safe(r.studentNumber||"—")+"</td><td>"+safe([r.grade,r.section].filter(Boolean).join(" · ")||"—")+"</td><td>"+safe(r.exam)+"</td><td>"+r.score+"/"+r.total+"</td><td>"+r.percent+"%</td><td>"+new Date(r.date).toLocaleDateString()+"</td></tr>").join("");const win=window.open("","_blank");if(!win){showNotice("Allow pop-ups to print or save your PDF report.");return;}win.document.write('<!doctype html><html><head><title>Exam Results Report</title><style>body{font:12px Arial;color:#23352c;padding:28px}h1{font-size:22px}p{color:#526457}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{padding:9px;border:1px solid #dce4dc;text-align:left}th{background:#edf2e9}</style></head><body><h1>Exam Results Report</h1><p>Subject: '+safe(activeSubject||"All subjects")+' · Generated: '+new Date().toLocaleString()+'</p><p>Students graded: '+list.length+' · Class average: '+avg+'% · Highest: '+Math.max(...list.map(r=>Number(r.percent)||0))+'% · Lowest: '+Math.min(...list.map(r=>Number(r.percent)||0))+'%</p><table><thead><tr><th>Student</th><th>Student No.</th><th>Grade / Section</th><th>Exam</th><th>Score</th><th>Percent</th><th>Date</th></tr></thead><tbody>'+rows+'</tbody></table><p>In the print dialog, choose “Save as PDF” to create a PDF copy.</p><script>window.onload=function(){window.print()}<\/script></body></html>');win.document.close();});
+
     studentName.addEventListener("input", updateGradeState);
     printSheetButton.addEventListener("click", printAnswerSheet);
     document.querySelector("#choose-file").addEventListener("click", () => fileInput.click());
@@ -1398,8 +1452,13 @@
         }
         return wrong;
       }, []);
+      const selectedStudent=students.find(st=>st.id===rosterSelect.value);
       const result = {
         name: studentName.value.trim(),
+        studentId:selectedStudent?selectedStudent.id:"",
+        studentNumber:studentNumberInput.value.trim(),
+        grade:selectedStudent?selectedStudent.grade:(studentClassInput.value.trim().split(" · ")[0]||""),
+        section:selectedStudent?selectedStudent.section:(studentClassInput.value.trim().split(" · ").slice(1).join(" · ")||""),
         subject: activeSubject,
         exam: examNames[activeExam],
         score,
@@ -1682,6 +1741,7 @@
       showNotice("Account service could not load. Signup and login are unavailable until the service is reachable.");
     }
 
+    renderRoster();
     renderSubjects();
     renderKey();
     renderHistory();

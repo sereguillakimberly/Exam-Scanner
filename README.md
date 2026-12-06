@@ -86,3 +86,7 @@ PayMongo Hosted Checkout uses a server-created Checkout Session and confirms suc
 - `supabase/config.toml`: disables JWT gateway verification only for the webhook; the function verifies the PayMongo signature itself.
 
 Until the SQL is run, the Edge Functions are deployed, and the PayMongo secrets/webhook are configured, payment checkout will remain unavailable. Do not advertise live GCash payments before completing those setup and test steps.
+
+### Owner complimentary access
+
+The owner account `sereguillakimberly98@gmail.com` is excluded from paid subscriptions. When that exact authenticated Supabase email signs in, the app grants lifetime Pro feature access and unlimited grading without consuming Starter or Pro credits. The server-side `consume-exam-credit` function independently checks the authenticated Supabase user email and bypasses the monthly quota; the server-side checkout function rejects attempts to purchase a subscription for this account. This exception is tied to the authenticated email returned by Supabase, not a user-editable profile field. Keep access to the owner's email account secure.

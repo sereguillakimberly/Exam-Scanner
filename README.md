@@ -29,3 +29,60 @@ Do not share passwords, OAuth client secrets, or Supabase service-role keys. Kee
 ## Phase 3 intelligent assessment
 
 Phase 3 adds a local assessment analytics workspace. Item analysis identifies frequently missed questions from saved wrong-answer records. Student progress groups results by roster student ID, student number, or student name and shows average, latest score, and a simple latest-versus-previous trend. The assessment assistant provides transparent, rule-based class insights and remedial activity suggestions based on saved scores and item patterns. These insights are calculated in the browser; they do not call an external AI model or infer lesson topics from question numbers. Older results without wrong-answer details are excluded from item-level analysis. No new database tables or API secrets are required; these features use the existing Phase 2 workspace and RLS protections.
+
+## Teacher plans and GCash payments
+
+The app includes these plan limits:
+
+- **Starter — free:** 20 graded answer sheets per billing period and up to 2 subjects.
+- **Pro Teacher — ₱299 per 30 days:** 500 graded answer sheets per paid period, unlimited subjects, and the listed Pro classroom tools.
+
+Grading allowance is enforced by the server-side `consume-exam-credit` Edge Function and the atomic `consume_exam_scanner_credit` database function. A signed-in account is required to grade so the allowance is attached to the correct teacher. A paid Pro entitlement is granted only by the verified PayMongo webhook, never by the browser redirect. Pro access currently renews **manually**: the teacher pays again for the next 30-day period. This implementation does not claim to create an automatic recurring GCash mandate.
+
+### Supabase setup (required)
+
+1. Open the Supabase project SQL Editor and run `supabase/billing.sql`. Keep the existing Phase 2 SQL and its RLS policies; do not replace them.
+2. Install the Supabase CLI, then run these commands from the repository root in PowerShell:
+
+   ```powershell
+   supabase login
+   supabase link --project-ref nzafbgamjkazvutwmqyt
+   supabase functions deploy create-checkout-session
+   supabase functions deploy consume-exam-credit
+   supabase functions deploy paymongo-webhook
+   ```
+
+3. In Supabase Dashboard > Project Settings > API, copy the **service_role secret** and the **publishable key**. Add them as Edge Function secrets; never put the service-role secret in GitHub or browser code.
+4. In Supabase Dashboard > Edge Functions > Secrets (or with the CLI), set:
+
+   ```powershell
+   supabase secrets set SUPABASE_SERVICE_ROLE_KEY="YOUR_SERVICE_ROLE_SECRET" SUPABASE_ANON_KEY="YOUR_SUPABASE_PUBLISHABLE_KEY" PAYMONGO_SECRET_KEY="YOUR_PAYMONGO_TEST_SECRET" PAYMONGO_WEBHOOK_SECRET="YOUR_PAYMONGO_TEST_WEBHOOK_SECRET"
+   ```
+
+   Replace each placeholder locally. Do not send these values in chat, commit them, or put them in `.env` files inside this public repository.
+
+### PayMongo setup (after the owner creates and verifies an account)
+
+1. Complete PayMongo's business verification and obtain a **test-mode secret key** first.
+2. Add the test secret as `PAYMONGO_SECRET_KEY` in Supabase Edge Function secrets.
+3. In PayMongo Developer Tools > Webhooks, register this endpoint:
+
+   `https://nzafbgamjkazvutwmqyt.supabase.co/functions/v1/paymongo-webhook`
+
+4. Subscribe to `checkout_session.payment.paid`. Copy the webhook endpoint's **test-mode signing secret** into `PAYMONGO_WEBHOOK_SECRET`.
+5. Test the full flow using PayMongo test mode. Confirm the webhook activates Pro and that the teacher's monthly quota changes to 500.
+6. Only after the account is approved for live payments, replace both PayMongo secrets with the corresponding **live-mode** API and webhook secrets, register a separate live-mode webhook endpoint, and run a real low-value test.
+
+PayMongo Hosted Checkout uses a server-created Checkout Session and confirms successful payment with the `checkout_session.payment.paid` webhook. The webhook validates PayMongo's HMAC signature, checks the expected PHP 299.00 order and teacher account, then uses an atomic database function to deduplicate the event and activate Pro.
+
+**Payout note:** GCash is the customer's payment method at checkout. The money is settled to the merchant payout destination configured and approved in the owner's PayMongo account; choosing GCash at checkout does not automatically route funds to an arbitrary personal GCash number. Confirm the available settlement destination and schedule with PayMongo.
+
+### Billing implementation files
+
+- `supabase/billing.sql`: billing tables, RLS, atomic monthly quota consumption, and idempotent Pro activation.
+- `supabase/functions/create-checkout-session/index.ts`: authenticated server-side Checkout Session creation.
+- `supabase/functions/paymongo-webhook/index.ts`: PayMongo signature verification and payment fulfillment.
+- `supabase/functions/consume-exam-credit/index.ts`: authenticated server-side grading allowance.
+- `supabase/config.toml`: disables JWT gateway verification only for the webhook; the function verifies the PayMongo signature itself.
+
+Until the SQL is run, the Edge Functions are deployed, and the PayMongo secrets/webhook are configured, payment checkout will remain unavailable. Do not advertise live GCash payments before completing those setup and test steps.

@@ -456,7 +456,7 @@
         <img class="header-school-logo" src="school-logo.jpg" alt="Eugenio V. Amores Memorial High School logo">
         <span>Exam Scanner</span>
       </a>
-      <span class="local-note"><span class="local-dot" id="network-dot" aria-hidden="true"></span><span id="network-status" role="status">Scans stay on this device</span></span>\n      <button class="pwa-install-button" id="pwa-install-button" type="button" hidden>Install app</button>
+      <span class="local-note"><span class="local-dot" id="network-dot" aria-hidden="true"></span><span id="network-status" role="status">Scans stay on this device</span></span>\n      <button class="pwa-install-button" id="pwa-install-button" type="button">Install app</button>
       <span class="auth-user" id="auth-user" hidden></span>
       <div class="cloud-controls" id="cloud-controls" hidden>
         <span id="cloud-status" role="status">Cloud sync is not connected</span>
@@ -2124,6 +2124,44 @@
       });
     } else {
       showNotice("Account service could not load. Signup and login are unavailable until the service is reachable.");
+    }
+
+
+    // Progressive Web App installation and connection status.
+    const pwaInstallButton=document.querySelector("#pwa-install-button");
+    const networkStatus=document.querySelector("#network-status");
+    const networkDot=document.querySelector("#network-dot");
+    let deferredInstallPrompt=null;
+    function updateNetworkStatus(){
+      const online=navigator.onLine;
+      networkStatus.textContent=online?"Online · scans stay on this device":"Offline · local tools remain available";
+      networkDot.style.background=online?"#4a9b69":"#c18b38";
+    }
+    window.addEventListener("online",updateNetworkStatus);
+    window.addEventListener("offline",updateNetworkStatus);
+    updateNetworkStatus();
+    window.addEventListener("beforeinstallprompt",event=>{
+      event.preventDefault();
+      deferredInstallPrompt=event;
+      pwaInstallButton.textContent="Install app";
+    });
+    pwaInstallButton.addEventListener("click",async()=>{
+      if(!deferredInstallPrompt){
+        showNotice("On Android, use your browser menu → Install app or Add to Home Screen. On iPhone, open this site in Safari, tap Share, then Add to Home Screen.");
+        return;
+      }
+      deferredInstallPrompt.prompt();
+      const choice=await deferredInstallPrompt.userChoice;
+      if(choice?.outcome==="accepted")showNotice("Exam Scanner installation started.");
+      deferredInstallPrompt=null;
+    });
+    window.addEventListener("appinstalled",()=>showNotice("Exam Scanner has been installed on this device."));
+    if("serviceWorker" in navigator && location.protocol!=="file:"){
+      window.addEventListener("load",()=>{
+        navigator.serviceWorker.register("./sw.js",{scope:"./"})
+          .then(()=>console.info("Exam Scanner offline app shell is ready."))
+          .catch(error=>console.warn("App shell could not be cached for offline use.",error));
+      });
     }
 
     renderRoster();

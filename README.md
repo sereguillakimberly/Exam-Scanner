@@ -75,7 +75,7 @@ Grading allowance is enforced by the server-side `consume-exam-credit` Edge Func
 
 PayMongo Hosted Checkout uses a server-created Checkout Session and confirms successful payment with the `checkout_session.payment.paid` webhook. The webhook validates PayMongo's HMAC signature, checks the expected PHP 299.00 order and teacher account, then uses an atomic database function to deduplicate the event and activate Pro.
 
-**Payout note:** GCash is the customer's payment method at checkout. The money is settled to the merchant payout destination configured and approved in the owner's PayMongo account; choosing GCash at checkout does not automatically route funds to an arbitrary personal GCash number. Confirm the available settlement destination and schedule with PayMongo.
+**Payout note:** GCash is the customer's payment method at checkout; customer GCash payments first settle into the owner's PayMongo Wallet. The owner can then use an eligible, approved payout workflow to send funds to a registered bank account or e-wallet such as GCash. An unregistered Individual account may have a closed-loop wallet that cannot send money out. PayMongo's Philippines account rules effective November 27, 2026 also state that Individual accounts have a 30-day registration window; check current KYC/business registration requirements before relying on payouts. Choosing GCash at checkout does not automatically route funds to a personal GCash number.
 
 ### Billing implementation files
 

@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "Exam Scanner",
+  "short_name": "Exam Scanner",
+  "description": "Scan answer sheets, grade examinations, and manage classroom assessment results.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f4f6f1",
+  "theme_color": "#f4f6f1",
+  "categories": ["education", "productivity"],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

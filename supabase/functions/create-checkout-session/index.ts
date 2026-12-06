@@ -26,6 +26,9 @@ Deno.serve(async (req) => {
   });
   if (!userResponse.ok) return json({ error: "Your session is invalid. Please sign in again." }, 401);
   const user = await userResponse.json();
+  if (String(user.email ?? "").toLowerCase() === "sereguillakimberly98@gmail.com") {
+    return json({ error: "The owner account has complimentary lifetime access and does not need a subscription." }, 403);
+  }
 
   const orderId = crypto.randomUUID();
   const reference = `EXAMPRO-${orderId.replaceAll("-", "").slice(0, 18).toUpperCase()}`;

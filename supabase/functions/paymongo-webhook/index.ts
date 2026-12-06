@@ -1,6 +1,6 @@
-// Verifies PayMongo's signature and grants Pro only after checkout_session.payment.paid.
-const cors = { "Access-Control-Allow-Origin": "*", "Content-Type": "application/json" };
-const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: cors });
+// Verifies PayMongo's signature and atomically activates Pro only for paid checkout sessions.
+const reply = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 function constantTimeEqual(a: string, b: string) {
   if (a.length !== b.length) return false;
@@ -30,59 +30,42 @@ Deno.serve(async (req) => {
   if (!webhookSecret || !serviceKey || !supabaseUrl) return reply({ error: "Webhook is not configured" }, 503);
 
   const rawBody = await req.text();
-  const header = req.headers.get("Paymongo-Signature") ?? req.headers.get("paymongo-signature") ?? "";
-  const sig = parseSignature(header);
+  const sig = parseSignature(req.headers.get("Paymongo-Signature") ?? req.headers.get("paymongo-signature") ?? "");
   const timestamp = Number(sig.t);
   if (!timestamp || Math.abs(Date.now() / 1000 - timestamp) > 300) return reply({ error: "Stale or missing signature timestamp" }, 401);
   const expected = await hmacHex(webhookSecret, `${sig.t}.${rawBody}`);
-  const received = sig.li || sig.te || "";
-  if (!received || !constantTimeEqual(expected, received)) return reply({ error: "Invalid webhook signature" }, 401);
-
   let event: any;
   try { event = JSON.parse(rawBody); } catch { return reply({ error: "Invalid JSON" }, 400); }
+  const received = event?.data?.attributes?.livemode ? sig.li : sig.te;
+  if (!received || !constantTimeEqual(expected, received)) return reply({ error: "Invalid webhook signature" }, 401);
+
   const eventId = event?.data?.id;
   const eventType = event?.data?.attributes?.type;
   if (!eventId || !eventType) return reply({ received: true, ignored: true });
-
-  const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" };
-  // Insert the event ID first. Duplicate webhook deliveries are acknowledged without double-crediting.
-  const eventInsert = await fetch(`${supabaseUrl}/rest/v1/exam_scanner_payment_events`, {
-    method: "POST", headers: { ...headers, Prefer: "return=minimal" },
-    body: JSON.stringify({ event_id: eventId, event_type: eventType }),
-  });
-  if (eventInsert.status === 409) return reply({ received: true, duplicate: true });
-  if (!eventInsert.ok) return reply({ error: "Could not record webhook event" }, 500);
-
   if (eventType !== "checkout_session.payment.paid") return reply({ received: true, ignored: true });
+
   const session = event?.data?.attributes?.data;
   const attributes = session?.attributes ?? {};
   const reference = attributes.reference_number;
   const metadata = attributes.metadata ?? {};
   const userId = metadata.user_id;
-  if (!session?.id || !reference || !userId || metadata.plan !== "pro_monthly") return reply({ error: "Paid checkout is missing required order metadata" }, 400);
+  const amountPaid = Number(attributes.amount_total ?? attributes.amount_paid);
+  if (!session?.id || !reference || !userId || metadata.plan !== "pro_monthly" || amountPaid !== 29900 || attributes.currency !== "PHP") {
+    return reply({ error: "Paid checkout details did not match the expected Pro order" }, 400);
+  }
 
-  const orderLookup = await fetch(`${supabaseUrl}/rest/v1/exam_scanner_payment_orders?reference_number=eq.${encodeURIComponent(reference)}&select=id,user_id,amount,status`, { headers });
-  const orders = await orderLookup.json();
-  const order = orders?.[0];
-  if (!order || order.user_id !== userId || order.amount !== 29900) return reply({ error: "Payment order did not match" }, 400);
-  if (order.status === "paid") return reply({ received: true, already_paid: true });
-
-  const paidAt = new Date().toISOString();
-  const orderUpdate = await fetch(`${supabaseUrl}/rest/v1/exam_scanner_payment_orders?id=eq.${order.id}`, {
-    method: "PATCH", headers, body: JSON.stringify({ status: "paid", paid_at: paidAt }),
-  });
-  if (!orderUpdate.ok) return reply({ error: "Could not update paid order" }, 500);
-
-  const billingUpdate = await fetch(`${supabaseUrl}/rest/v1/exam_scanner_billing?user_id=eq.${userId}`, {
+  const rpc = await fetch(`${supabaseUrl}/rest/v1/rpc/activate_exam_scanner_pro_from_webhook`, {
     method: "POST",
-    headers: { ...headers, Prefer: "resolution=merge-duplicates,return=minimal" },
+    headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      user_id: userId, plan: "pro", status: "active", monthly_graded_count: 0,
-      period_start: paidAt,
-      period_end: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-      last_checkout_session_id: session.id, last_payment_at: paidAt, updated_at: paidAt,
+      p_event_id: eventId,
+      p_event_type: eventType,
+      p_reference_number: reference,
+      p_checkout_session_id: session.id,
+      p_user_id: userId,
     }),
   });
-  if (!billingUpdate.ok) return reply({ error: "Payment recorded, but subscription activation failed; webhook retry required." }, 500);
-  return reply({ received: true, activated: true });
+  const result = await rpc.json();
+  if (!rpc.ok) return reply({ error: "Could not activate the subscription; PayMongo should retry this event." }, 500);
+  return reply({ received: true, ...result });
 });

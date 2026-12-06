@@ -1643,12 +1643,13 @@
     }
     async function handleCloudSession(session){
       const user=session&&session.user;
-      if(!user){cloudUserId=null;cloudReady=false;cloudControls.hidden=true;cloudBackupPanel.hidden=true;return;}
+      if(!user){cloudUserId=null;cloudLoadingUserId=null;cloudReady=false;cloudControls.hidden=true;cloudBackupPanel.hidden=true;return;}
       if(cloudUserId===user.id&&(cloudReady||cloudLoadingUserId===user.id))return;
       cloudUserId=user.id;cloudLoadingUserId=user.id;cloudReady=false;cloudControls.hidden=false;cloudBackupPanel.hidden=false;cloudStatus.textContent="Connecting your private workspace…";
       try{
         const {data,error}=await authClient.from("exam_scanner_data").select("data").eq("user_id",user.id).maybeSingle();
         if(error)throw error;
+        if(cloudUserId!==user.id)return;
         const previousOwner=localStorage.getItem(CLOUD_OWNER_KEY);
         if(data&&data.data){applyWorkspaceData(data.data);}
         else if(previousOwner&&previousOwner!==user.id){applyWorkspaceData({version:1,subjects:[],activeSubject:"",savedKeys:{},students:[],results:[]});}

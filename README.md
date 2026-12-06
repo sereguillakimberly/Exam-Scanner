@@ -90,3 +90,32 @@ Until the SQL is run, the Edge Functions are deployed, and the PayMongo secrets/
 ### Owner complimentary access
 
 The owner account `sereguillakimberly98@gmail.com` is excluded from paid subscriptions. When that exact authenticated Supabase email signs in, the app grants lifetime Pro feature access and unlimited grading without consuming Starter or Pro credits. The server-side `consume-exam-credit` function independently checks the authenticated Supabase user email and bypasses the monthly quota; the server-side checkout function rejects attempts to purchase a subscription for this account. This exception is tied to the authenticated email returned by Supabase, not a user-editable profile field. Keep access to the owner's email account secure.
+
+## Teacher and administrator accounts
+
+Run `supabase/accounts.sql` in the Supabase SQL Editor **after** `supabase/phase2.sql`. This creates a private account profile and role for every existing or newly registered user:
+
+- New self-registered accounts receive the **Teacher** role by default.
+- The owner account `sereguillakimberly98@gmail.com` is seeded as the primary **Administrator**.
+- Only administrators can see the School accounts panel and invite users.
+- Administrators can invite teachers. Only the owner can invite additional administrators or change administrator roles.
+- Teachers can access only their own Exam Scanner workspace. The account directory does not grant administrators access to teachers' student records, answer keys, or results.
+- The primary owner role is protected from role changes through the account-management endpoint.
+
+### Deploy account management
+
+From the repository root, run:
+
+```powershell
+npx.cmd supabase functions deploy manage-accounts
+```
+
+The function uses the existing Supabase Edge Function secrets `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_ANON_KEY` (or `SUPABASE_PUBLISHABLE_KEY`). Never expose the service-role key in the browser or commit it to GitHub.
+
+In Supabase Dashboard > Authentication > URL Configuration, ensure the site URL and redirect allow-list include:
+
+`https://sereguillakimberly.github.io/Exam-Scanner/`
+
+Email invitations depend on the Supabase Auth email provider and SMTP delivery being configured. Test by signing in with the owner account, inviting a teacher, opening the invitation email, and confirming the teacher can sign in. Then test that a teacher cannot open or call the administrator account-management endpoint.
+
+The existing public signup and login flow remains in place; public signups are assigned the Teacher role by the database trigger. Google sign-in and password reset remain supported.

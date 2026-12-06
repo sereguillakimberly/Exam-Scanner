@@ -1,0 +1,3 @@
+# Public webhook endpoint; signature verification is performed inside the function.
+[functions.paymongo-webhook]
+verify_jwt = false

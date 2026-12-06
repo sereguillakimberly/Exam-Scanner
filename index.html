@@ -410,6 +410,7 @@
     .cloud-backup-panel{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
     .cloud-backup-panel select{max-width:240px;min-width:170px;padding:7px;border:1px solid #dce4dc;border-radius:6px;background:#fff;color:#34483b;font-size:11px}
     @media(max-width:760px){.cloud-controls{width:100%;margin:0 0 10px}.scanner-nav{flex-wrap:wrap;padding-block:10px}#cloud-status{max-width:none}}
+  .cloud-audit-details{margin:8px 0 14px;font-size:11px;color:#64766a}.cloud-audit-details summary{cursor:pointer}.cloud-audit-details ul{margin:8px 0;padding-left:20px;line-height:1.8}
   </style>
 </head>
 <body>
@@ -458,6 +459,7 @@
       <select id="cloud-backup-select"><option value="">No backups available</option></select>
       <button class="small-button" id="cloud-restore-backup" type="button">Restore selected backup</button>
     </div>
+      <details class="cloud-audit-details" id="cloud-audit-details"><summary>Recent cloud activity</summary><ul id="cloud-audit-list"><li>Sign in to view activity.</li></ul></details>
     <section class="student-panel" aria-labelledby="student-panel-title">
       <div class="student-panel-heading"><div><p class="eyebrow">Class roster</p><h2 id="student-panel-title">Students &amp; sections</h2><p class="student-panel-copy">Keep a local class list and select a student before grading.</p></div>
       <div class="student-tools"><button class="small-button" id="export-students" type="button">Export roster CSV</button><label class="small-button import-label" for="import-students">Import roster CSV</label><input id="import-students" type="file" accept=".csv,text/csv" hidden></div></div>
@@ -1590,6 +1592,80 @@
       signOutButton.hidden = !user;
     }
 
+    function getWorkspaceData(){return {version:1,subjects:subjects.slice(),activeSubject:activeSubject,savedKeys:savedKeys,students:students.slice(),results:results.slice(0,100)};}
+    function applyWorkspaceData(data){
+      applyingCloudData=true;
+      try{
+        subjects=Array.isArray(data.subjects)?data.subjects.filter(x=>typeof x==="string"):[];
+        savedKeys=data.savedKeys&&typeof data.savedKeys==="object"&&!Array.isArray(data.savedKeys)?data.savedKeys:{};
+        students=Array.isArray(data.students)?data.students.filter(x=>x&&typeof x.name==="string"):[];
+        results=Array.isArray(data.results)?data.results.slice(0,100):[];
+        activeSubject=typeof data.activeSubject==="string"&&subjects.includes(data.activeSubject)?data.activeSubject:"";
+        localStorage.setItem("classscan-subjects",JSON.stringify(subjects));
+        localStorage.setItem("classscan-active-subject",JSON.stringify(activeSubject));
+        localStorage.setItem("classscan-keys",JSON.stringify(savedKeys));
+        localStorage.setItem("classscan-students",JSON.stringify(students));
+        localStorage.setItem("classscan-results",JSON.stringify(results));
+      }finally{applyingCloudData=false;}
+      studentName.value="";studentNumberInput.value="";studentClassInput.value="";rosterSelect.value="";
+      renderRoster();renderSubjects();renderKey();renderHistory();resultCard.classList.remove("is-visible");
+    }
+    function queueCloudSync(){if(!cloudReady||!cloudUserId)return;cloudSyncQueued=true;if(cloudSyncTimer)window.clearTimeout(cloudSyncTimer);cloudSyncTimer=window.setTimeout(()=>{syncWorkspaceToCloud();},1200);}
+    async function syncWorkspaceToCloud(){
+      if(!authClient||!cloudReady||!cloudUserId)return;
+      if(cloudSyncBusy){cloudSyncQueued=true;return;}
+      cloudSyncBusy=true;cloudSyncQueued=false;cloudStatus.textContent="Syncing your records…";
+      try{
+        const payload={user_id:cloudUserId,data:getWorkspaceData(),updated_at:new Date().toISOString()};
+        const {error}=await authClient.from("exam_scanner_data").upsert(payload,{onConflict:"user_id"});
+        if(error)throw error;
+        cloudStatus.textContent="Cloud backup up to date";
+        await loadCloudBackupHistory();
+        await loadCloudAuditTrail();
+      }catch(error){console.error("Cloud sync failed.",error);cloudStatus.textContent="Cloud sync needs attention";}
+      finally{cloudSyncBusy=false;if(cloudSyncQueued)queueCloudSync();}
+    }
+    async function loadCloudBackupHistory(){
+      if(!cloudUserId||!cloudReady)return;
+      const {data,error}=await authClient.from("exam_scanner_backups").select("id,created_at").eq("user_id",cloudUserId).order("created_at",{ascending:false}).limit(15);
+      if(error){console.warn("Could not load cloud backup history.",error);return;}
+      cloudBackupSelect.innerHTML="";
+      if(!data||!data.length){const option=document.createElement("option");option.value="";option.textContent="No previous snapshots yet";cloudBackupSelect.appendChild(option);return;}
+      data.forEach(item=>{const option=document.createElement("option");option.value=item.id;option.textContent=new Date(item.created_at).toLocaleString();cloudBackupSelect.appendChild(option);});
+    }
+    async function loadCloudAuditTrail(){
+      if(!cloudUserId||!cloudReady)return;
+      const list=document.querySelector("#cloud-audit-list");if(!list)return;
+      const {data,error}=await authClient.from("exam_scanner_audit").select("action,created_at").eq("user_id",cloudUserId).order("created_at",{ascending:false}).limit(8);
+      if(error){console.warn("Could not load cloud activity.",error);return;}
+      list.innerHTML="";(data||[]).forEach(item=>{const li=document.createElement("li");li.textContent=item.action+" · "+new Date(item.created_at).toLocaleString();list.appendChild(li);});
+      if(!data||!data.length){const li=document.createElement("li");li.textContent="No cloud activity recorded yet.";list.appendChild(li);}
+    }
+    async function handleCloudSession(session){
+      const user=session&&session.user;
+      if(!user){cloudUserId=null;cloudReady=false;cloudControls.hidden=true;cloudBackupPanel.hidden=true;return;}
+      if(cloudUserId===user.id&&cloudReady)return;
+      cloudUserId=user.id;cloudReady=false;cloudControls.hidden=false;cloudBackupPanel.hidden=false;cloudStatus.textContent="Connecting your private workspace…";
+      try{
+        const {data,error}=await authClient.from("exam_scanner_data").select("data").eq("user_id",user.id).maybeSingle();
+        if(error)throw error;
+        const previousOwner=localStorage.getItem(CLOUD_OWNER_KEY);
+        if(data&&data.data){applyWorkspaceData(data.data);}
+        else if(previousOwner&&previousOwner!==user.id){applyWorkspaceData({version:1,subjects:[],activeSubject:"",savedKeys:{},students:[],results:[]});}
+        localStorage.setItem(CLOUD_OWNER_KEY,user.id);cloudReady=true;
+        if(data&&data.data){cloudStatus.textContent="Your cloud workspace is loaded";}
+        else{cloudStatus.textContent="Backing up this browser’s existing workspace…";await syncWorkspaceToCloud();}
+        await loadCloudBackupHistory();await loadCloudAuditTrail();
+      }catch(error){console.error("Unable to load your private cloud workspace.",error);cloudReady=false;cloudStatus.textContent="Cloud database setup is required";showNotice("Cloud sync could not start. Run the Supabase Phase 2 SQL setup, then sign out and sign in again.");}
+    }
+    document.querySelector("#cloud-sync-now").addEventListener("click",()=>{if(!cloudReady){showNotice("Sign in and finish cloud database setup before syncing.");return;}syncWorkspaceToCloud();});
+    document.querySelector("#cloud-export-backup").addEventListener("click",()=>{const blob=new Blob([JSON.stringify(getWorkspaceData(),null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="exam-scanner-backup-"+new Date().toISOString().slice(0,10)+".json";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+    document.querySelector("#cloud-restore-backup").addEventListener("click",async()=>{
+      const id=cloudBackupSelect.value;if(!id||!cloudReady){showNotice("Choose an available cloud snapshot first.");return;}
+      if(!confirm("Restore this previous cloud snapshot? Your current cloud data will be backed up before it is replaced."))return;
+      try{const {data,error}=await authClient.from("exam_scanner_backups").select("data").eq("id",id).eq("user_id",cloudUserId).single();if(error)throw error;if(!data||!data.data)throw new Error("Backup snapshot is unavailable.");applyWorkspaceData(data.data);await syncWorkspaceToCloud();showNotice("Cloud backup restored.");}
+      catch(error){console.error("Cloud backup restore failed.",error);showNotice("Could not restore this backup. Please try again.");}
+    });
     function closeSignup() {
       signupDialog.hidden = true;
       signupMessage.textContent = "";
@@ -1742,6 +1818,7 @@
     if (authClient) {
       authClient.auth.onAuthStateChange((event, session) => {
         updateAuthControls(session);
+        handleCloudSession(session);
         if (event === "PASSWORD_RECOVERY") {
           signupDialog.hidden = false;
           setAuthMode("reset");
@@ -1756,6 +1833,7 @@
           return;
         }
         updateAuthControls(data.session);
+        handleCloudSession(data.session);
       }).catch((error) => {
         console.error("Unable to connect to the Supabase authentication service.", error);
         showNotice(getAuthErrorMessage(error));

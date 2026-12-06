@@ -447,6 +447,13 @@
     .admin-metric strong{display:block;margin-top:7px;color:#274c35;font-family:var(--display);font-size:21px;letter-spacing:-.04em}
     .admin-metric small{display:block;margin-top:4px;color:#859087;font-size:9px;line-height:1.4}
     @media(max-width:680px){.scanner-nav{flex-wrap:wrap;gap:10px;padding:12px 0}.local-note{font-size:9px}.pwa-install-button{margin-left:auto}.admin-metrics{grid-template-columns:1fr 1fr}.admin-metric strong{font-size:19px}}
+
+    .billing-history{margin-top:14px;padding-top:12px;border-top:1px solid #e7ece5}
+    .billing-history h3{margin:0 0 8px;font-family:var(--display);font-size:12px}
+    .billing-history table{width:100%;border-collapse:collapse;font-size:10px}
+    .billing-history th,.billing-history td{padding:8px 6px;border-top:1px solid #edf0eb;text-align:left}
+    .billing-history th{color:#78857b;font-size:9px;text-transform:uppercase}
+    .billing-history p{color:#718075;font-size:10px}
   </style>
 </head>
 <body>
@@ -508,6 +515,10 @@
         </article>
       </div>
       <div class="billing-usage" id="billing-usage">Sign in to track your monthly grading allowance.</div>
+      <div class="billing-history" id="billing-history" hidden>
+        <h3>Recent payment history</h3>
+        <div class="admin-table-wrap"><table><thead><tr><th>Date</th><th>Reference</th><th>Amount</th><th>Status</th></tr></thead><tbody id="billing-history-rows"><tr><td colspan="4">Loading payment history…</td></tr></tbody></table></div>
+      </div>
       <p class="billing-help">Pro renewals are currently manual: purchase another month before your access expires. Payments are activated only after PayMongo confirms them securely. GCash checkout will be available after the owner configures PayMongo.</p>
     </section>
 
@@ -713,7 +724,7 @@
     const gradeButton = document.querySelector("#grade-button");
     const gradeHint = document.querySelector("#grade-hint");
     const billingStatus=document.querySelector("#billing-status");
-    const billingUsage=document.querySelector("#billing-usage");
+    const billingUsage=document.querySelector("#billing-usage");\n    const billingHistory=document.querySelector("#billing-history");\n    const billingHistoryRows=document.querySelector("#billing-history-rows");
     const upgradeProButton=document.querySelector("#upgrade-pro-button");
     let billingSnapshot={plan:"starter",status:"active",monthly_graded_count:0,period_end:null};
 
@@ -1819,7 +1830,7 @@
       const summary=document.createElement("span");
       summary.textContent=isOwner?"Owner account: unlimited grading, all Pro features, and no subscription required.":`This month: ${used} of ${limit} answer sheets graded.`;
       const strong=document.createElement("strong");
-      strong.textContent=isOwner?" Complimentary owner access.":(isPro&&billingSnapshot.period_end?` Pro access until ${new Date(billingSnapshot.period_end).toLocaleDateString()}.`:" Upgrade to Pro for 500 answer sheets per month.");
+      const daysLeft=billingSnapshot.period_end?Math.ceil((new Date(billingSnapshot.period_end)-new Date())/86400000):null;\n      strong.textContent=isOwner?" Complimentary owner access.":(isPro&&billingSnapshot.period_end?(daysLeft<=7?` Pro access expires in ${Math.max(0,daysLeft)} day(s), on ${new Date(billingSnapshot.period_end).toLocaleDateString()}. Renew to keep Pro features.`:` Pro access until ${new Date(billingSnapshot.period_end).toLocaleDateString()}.`):" Upgrade to Pro for 500 answer sheets per month.");
       billingUsage.append(summary,strong);
       upgradeProButton.textContent=isOwner?"Owner account · No payment required":(isPro?"Renew Pro · ₱299":"Upgrade with GCash · ₱299/month");
       upgradeProButton.disabled=isOwner||!authClient;
@@ -1829,8 +1840,31 @@
       if(cloudControls)cloudControls.hidden=!isPro;
       if(cloudBackupPanel)cloudBackupPanel.hidden=!isPro;
     }
+    async function loadPaymentHistory(){
+      if(!authClient||!billingHistory||!billingHistoryRows)return;
+      billingHistory.hidden=false;
+      billingHistoryRows.replaceChildren();
+      const {data,error}=await authClient.from("exam_scanner_payment_orders")
+        .select("reference_number,amount,currency,status,created_at,paid_at")
+        .order("created_at",{ascending:false}).limit(10);
+      if(error){
+        const row=document.createElement("tr"),cell=document.createElement("td");cell.colSpan=4;cell.textContent="Payment history is unavailable until billing setup is complete.";row.append(cell);billingHistoryRows.append(row);return;
+      }
+      if(!data?.length){
+        const row=document.createElement("tr"),cell=document.createElement("td");cell.colSpan=4;cell.textContent="No payment transactions yet.";row.append(cell);billingHistoryRows.append(row);return;
+      }
+      data.forEach(order=>{
+        const row=document.createElement("tr");
+        const date=document.createElement("td");date.textContent=new Date(order.paid_at||order.created_at).toLocaleDateString();
+        const reference=document.createElement("td");reference.textContent=order.reference_number;
+        const amount=document.createElement("td");amount.textContent=new Intl.NumberFormat("en-PH",{style:"currency",currency:"PHP"}).format(Number(order.amount||0)/100);
+        const status=document.createElement("td");status.textContent=String(order.status||"pending").replace(/^./,c=>c.toUpperCase());
+        row.append(date,reference,amount,status);billingHistoryRows.append(row);
+      });
+    }
+
     async function refreshBillingStatus(signedIn){
-      if(!signedIn||!authClient){renderBillingStatus(null);billingUsage.textContent="Sign in to track your monthly grading allowance.";return;}
+      if(!signedIn||!authClient){renderBillingStatus(null);billingUsage.textContent="Sign in to track your monthly grading allowance.";if(billingHistory)billingHistory.hidden=true;return;}
       const {data:sessionData}=await authClient.auth.getSession();
       const signedInEmail=String(sessionData.session?.user?.email??"").toLowerCase();
       if(signedInEmail==="sereguillakimberly98@gmail.com"){

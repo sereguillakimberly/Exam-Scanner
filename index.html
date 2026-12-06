@@ -617,7 +617,7 @@
     const cloudStatus=document.querySelector("#cloud-status");
     const cloudBackupPanel=document.querySelector("#cloud-backup-panel");
     const cloudBackupSelect=document.querySelector("#cloud-backup-select");
-    let cloudUserId=null, cloudReady=false, cloudSyncTimer=null, cloudSyncBusy=false, cloudSyncQueued=false, applyingCloudData=false;
+    let cloudUserId=null, cloudLoadingUserId=null, cloudReady=false, cloudSyncTimer=null, cloudSyncBusy=false, cloudSyncQueued=false, applyingCloudData=false;
     const CLOUD_OWNER_KEY="classscan-owner-id";
     const authClient = window.supabase
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -1644,19 +1644,19 @@
     async function handleCloudSession(session){
       const user=session&&session.user;
       if(!user){cloudUserId=null;cloudReady=false;cloudControls.hidden=true;cloudBackupPanel.hidden=true;return;}
-      if(cloudUserId===user.id&&cloudReady)return;
-      cloudUserId=user.id;cloudReady=false;cloudControls.hidden=false;cloudBackupPanel.hidden=false;cloudStatus.textContent="Connecting your private workspace…";
+      if(cloudUserId===user.id&&(cloudReady||cloudLoadingUserId===user.id))return;
+      cloudUserId=user.id;cloudLoadingUserId=user.id;cloudReady=false;cloudControls.hidden=false;cloudBackupPanel.hidden=false;cloudStatus.textContent="Connecting your private workspace…";
       try{
         const {data,error}=await authClient.from("exam_scanner_data").select("data").eq("user_id",user.id).maybeSingle();
         if(error)throw error;
         const previousOwner=localStorage.getItem(CLOUD_OWNER_KEY);
         if(data&&data.data){applyWorkspaceData(data.data);}
         else if(previousOwner&&previousOwner!==user.id){applyWorkspaceData({version:1,subjects:[],activeSubject:"",savedKeys:{},students:[],results:[]});}
-        localStorage.setItem(CLOUD_OWNER_KEY,user.id);cloudReady=true;
+        localStorage.setItem(CLOUD_OWNER_KEY,user.id);cloudReady=true;cloudLoadingUserId=null;
         if(data&&data.data){cloudStatus.textContent="Your cloud workspace is loaded";}
         else{cloudStatus.textContent="Backing up this browser’s existing workspace…";await syncWorkspaceToCloud();}
         await loadCloudBackupHistory();await loadCloudAuditTrail();
-      }catch(error){console.error("Unable to load your private cloud workspace.",error);cloudReady=false;cloudStatus.textContent="Cloud database setup is required";showNotice("Cloud sync could not start. Run the Supabase Phase 2 SQL setup, then sign out and sign in again.");}
+      }catch(error){console.error("Unable to load your private cloud workspace.",error);cloudReady=false;cloudLoadingUserId=null;cloudStatus.textContent="Cloud database setup is required";showNotice("Cloud sync could not start. Run the Supabase Phase 2 SQL setup, then sign out and sign in again.");}
     }
     document.querySelector("#cloud-sync-now").addEventListener("click",()=>{if(!cloudReady){showNotice("Sign in and finish cloud database setup before syncing.");return;}syncWorkspaceToCloud();});
     document.querySelector("#cloud-export-backup").addEventListener("click",()=>{const blob=new Blob([JSON.stringify(getWorkspaceData(),null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="exam-scanner-backup-"+new Date().toISOString().slice(0,10)+".json";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});

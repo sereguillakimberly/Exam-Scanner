@@ -340,6 +340,7 @@
     .signup-message { margin: 12px 0 0; color: #865923; font-size: 10px; line-height: 1.5; }
     .signup-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
     .signup-toggle { display: block; margin-top: 14px; }
+    .signup-forgot { display: block; margin-top: 9px; }
     .google-auth-button { width: 100%; height: 42px; display: flex; align-items: center; justify-content: center; gap: 9px; border: 1px solid #dce3da; border-radius: 6px; background: white; color: #263b2f; cursor: pointer; font-size: 11px; font-weight: 700; }
     .google-auth-button:hover { background: #f7faf7; border-color: #b9c8bb; }
     .google-auth-button:disabled { cursor: wait; opacity: .65; }
@@ -550,6 +551,7 @@
           <button class="small-button primary" id="signup-submit" type="submit">Create account</button>
         </div>
         <button class="text-button signup-toggle" id="toggle-auth-mode" type="button">Already have an account? Log in</button>
+        <button class="text-button signup-forgot" id="forgot-password" type="button" hidden>Forgot your password?</button>
       </form>
     </div>
   </div>
@@ -605,6 +607,7 @@
     const signupDescription = document.querySelector("#signup-description");
     const signupSubmit = document.querySelector("#signup-submit");
     const toggleAuthMode = document.querySelector("#toggle-auth-mode");
+    const forgotPasswordButton = document.querySelector("#forgot-password");
     const signupMessage = document.querySelector("#signup-message");
     const googleAuthButton = document.querySelector("#google-auth-button");
     const authUser = document.querySelector("#auth-user");
@@ -1452,20 +1455,21 @@
       const previousEmail = emailInput.value.trim();
       authMode = mode;
       const isSignup = mode === "signup";
-      signupTitle.textContent = isSignup ? "Create your account" : "Log in";
-      signupDescription.textContent = isSignup
-        ? "Create an account or sign in to Exam Scanner."
-        : "Sign in with your Exam Scanner account.";
+      const isReset = mode === "reset";
+      signupTitle.textContent = isReset ? "Set a new password" : isSignup ? "Create your account" : "Log in";
+      signupDescription.textContent = isReset ? "Choose a new password for your Exam Scanner account." : isSignup ? "Create an account or sign in to Exam Scanner." : "Sign in with your Exam Scanner account.";
       signupNameField.hidden = !isSignup;
       signupName.required = isSignup;
-      signupPasswordConfirmField.hidden = !isSignup;
-      signupPasswordConfirm.required = isSignup;
-      signupPassword.autocomplete = isSignup ? "new-password" : "current-password";
-      signupPassword.minLength = isSignup ? 8 : 0;
-      signupSubmit.textContent = isSignup ? "Create account" : "Log in";
-      toggleAuthMode.textContent = isSignup
-        ? "Already have an account? Log in"
-        : "Need an account? Sign up";
+      signupPasswordConfirmField.hidden = !(isSignup || isReset);
+      signupPasswordConfirm.required = isSignup || isReset;
+      signupPassword.autocomplete = isSignup || isReset ? "new-password" : "current-password";
+      signupPassword.minLength = isSignup || isReset ? 8 : 0;
+      signupPassword.labels[0].textContent = isReset ? "New password" : "Password";
+      signupPasswordConfirm.labels[0].textContent = isReset ? "Confirm new password" : "Confirm password";
+      signupSubmit.textContent = isReset ? "Update password" : isSignup ? "Create account" : "Log in";
+      toggleAuthMode.hidden = isReset;
+      forgotPasswordButton.hidden = mode !== "login";
+      googleAuthButton.hidden = isReset;
       signupForm.reset();
       emailInput.value = previousEmail;
       signupPasswordConfirm.setCustomValidity("");
@@ -1558,7 +1562,7 @@
         signupMessage.textContent = "Account service could not load. Check your connection and try again.";
         return;
       }
-      if (authMode === "signup" && signupPassword.value !== signupPasswordConfirm.value) {
+      if ((authMode === "signup" || authMode === "reset") && signupPassword.value !== signupPasswordConfirm.value) {
         signupPasswordConfirm.setCustomValidity("Passwords do not match.");
         signupPasswordConfirm.reportValidity();
         return;
@@ -1566,9 +1570,16 @@
       signupPasswordConfirm.setCustomValidity("");
       signupSubmit.disabled = true;
       toggleAuthMode.disabled = true;
-      signupMessage.textContent = authMode === "signup" ? "Creating your account..." : "Signing in...";
+      signupMessage.textContent = authMode === "signup" ? "Creating your account..." : authMode === "reset" ? "Updating your password..." : "Signing in...";
       try {
-        if (authMode === "signup") {
+        if (authMode === "reset") {
+          const { error } = await authClient.auth.updateUser({ password: signupPassword.value });
+          if (error) throw error;
+          signupPassword.value = "";
+          signupPasswordConfirm.value = "";
+          signupMessage.textContent = "Your password has been updated successfully.";
+          window.setTimeout(() => closeSignup(), 1200);
+        } else if (authMode === "signup") {
           const { data, error } = await authClient.auth.signUp({
             email: document.querySelector("#signup-email").value.trim().toLowerCase(),
             password: signupPassword.value,
@@ -1600,6 +1611,32 @@
         toggleAuthMode.disabled = false;
       }
     });
+    forgotPasswordButton.addEventListener("click", async () => {
+      if (!authClient) {
+        signupMessage.textContent = "Account service could not load. Check your connection and try again.";
+        return;
+      }
+      const email = document.querySelector("#signup-email").value.trim().toLowerCase();
+      if (!email) {
+        signupMessage.textContent = "Enter your email address first.";
+        document.querySelector("#signup-email").focus();
+        return;
+      }
+      forgotPasswordButton.disabled = true;
+      signupMessage.textContent = "Sending password reset email...";
+      try {
+        const { error } = await authClient.auth.resetPasswordForEmail(email, {
+          redirectTo: window.location.origin + window.location.pathname
+        });
+        if (error) throw error;
+        signupMessage.textContent = "If an account exists for this email, a password reset link will arrive in your inbox.";
+      } catch (error) {
+        console.error("Password reset request failed.", error);
+        signupMessage.textContent = getAuthErrorMessage(error);
+      } finally {
+        forgotPasswordButton.disabled = false;
+      }
+    });
     signupPasswordConfirm.addEventListener("input", () => signupPasswordConfirm.setCustomValidity(""));
     signupDialog.addEventListener("keydown", (event) => {
       if (event.key === "Escape") closeSignup();
@@ -1621,7 +1658,15 @@
       }
     });
     if (authClient) {
-      authClient.auth.onAuthStateChange((_event, session) => updateAuthControls(session));
+      authClient.auth.onAuthStateChange((event, session) => {
+        updateAuthControls(session);
+        if (event === "PASSWORD_RECOVERY") {
+          signupDialog.hidden = false;
+          setAuthMode("reset");
+          signupMessage.textContent = "Enter and confirm your new password.";
+          signupPassword.focus();
+        }
+      });
       authClient.auth.getSession().then(({ data, error }) => {
         if (error) {
           console.error("Unable to restore the Supabase session.", error);

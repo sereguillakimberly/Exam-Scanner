@@ -1799,7 +1799,21 @@
         localStorage.setItem("classscan-results",JSON.stringify(results));
       }finally{applyingCloudData=false;}
       studentName.value="";studentNumberInput.value="";studentClassInput.value="";rosterSelect.value="";
-      renderRoster();renderSubjects();renderKey();renderHistory();resultCard.classList.remove("is-visible");
+      // Remove the previously installed Exam Scanner PWA service worker and its app-shell cache.
+    if ("serviceWorker" in navigator) {
+      const appScope = new URL("./", location.href).href;
+      navigator.serviceWorker.getRegistrations().then(registrations => {
+        registrations.filter(registration => registration.scope === appScope)
+          .forEach(registration => registration.unregister());
+      }).catch(error => console.warn("Could not unregister the previous app worker.", error));
+    }
+    if ("caches" in window) {
+      caches.keys().then(keys => Promise.all(
+        keys.filter(key => key.startsWith("exam-scanner-shell-")).map(key => caches.delete(key))
+      )).catch(error => console.warn("Could not clear the previous app cache.", error));
+    }
+
+    renderRoster();renderSubjects();renderKey();renderHistory();resultCard.classList.remove("is-visible");
     }
     function hasCloudAccess(){return Boolean(billingSnapshot.is_owner||(billingSnapshot.plan==="pro"&&billingSnapshot.status==="active"&&billingSnapshot.period_end&&new Date(billingSnapshot.period_end)>new Date()));}
     function queueCloudSync(){if(!cloudReady||!cloudUserId||!hasCloudAccess())return;cloudSyncQueued=true;if(cloudSyncTimer)window.clearTimeout(cloudSyncTimer);cloudSyncTimer=window.setTimeout(()=>{syncWorkspaceToCloud();},1200);}

@@ -27,7 +27,7 @@ begin
     'active_pro_accounts', (
       select count(*) from public.exam_scanner_billing
       where plan = 'pro' and status = 'active' and period_end > now()
-    ),
+    ) + (select count(*) from public.exam_scanner_profiles where lower(email) = 'sereguillakimberly98@gmail.com'),
     'total_paid_orders', (select count(*) from public.exam_scanner_payment_orders where status = 'paid'),
     'total_gross_centavos', coalesce((
       select sum(amount) from public.exam_scanner_payment_orders where status = 'paid'

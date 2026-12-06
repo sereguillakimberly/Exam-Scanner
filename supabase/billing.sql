@@ -116,3 +116,71 @@ revoke all on function public.consume_exam_scanner_credit(uuid) from public, ano
 grant execute on function public.consume_exam_scanner_credit(uuid) to service_role;
 
 -- Only the webhook Edge Function (using the service-role key) may change plan entitlements.
+
+
+-- Atomically deduplicate a paid event, mark its order paid, and activate Pro.
+create or replace function public.activate_exam_scanner_pro_from_webhook(
+  p_event_id text,
+  p_event_type text,
+  p_reference_number text,
+  p_checkout_session_id text,
+  p_user_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_order public.exam_scanner_payment_orders%rowtype;
+  v_inserted integer;
+  v_now timestamptz := now();
+begin
+  insert into public.exam_scanner_payment_events(event_id,event_type)
+  values(p_event_id,p_event_type)
+  on conflict(event_id) do nothing;
+  get diagnostics v_inserted = row_count;
+  if v_inserted = 0 then
+    return jsonb_build_object('ok',true,'duplicate',true);
+  end if;
+
+  select * into v_order
+  from public.exam_scanner_payment_orders
+  where reference_number = p_reference_number
+    and user_id = p_user_id
+    and amount = 29900
+  for update;
+
+  if not found then
+    raise exception 'Payment order not found or does not match';
+  end if;
+  if v_order.status = 'paid' then
+    return jsonb_build_object('ok',true,'already_paid',true);
+  end if;
+  if v_order.status <> 'pending' then
+    raise exception 'Payment order is not pending';
+  end if;
+
+  update public.exam_scanner_payment_orders
+  set status = 'paid', paid_at = v_now, checkout_session_id = p_checkout_session_id
+  where id = v_order.id;
+
+  insert into public.exam_scanner_billing(
+    user_id,plan,status,monthly_graded_count,period_start,period_end,
+    last_checkout_session_id,last_payment_at,updated_at
+  ) values(
+    p_user_id,'pro','active',0,v_now,v_now + interval '30 days',
+    p_checkout_session_id,v_now,v_now
+  )
+  on conflict(user_id) do update set
+    plan='pro',status='active',monthly_graded_count=0,
+    period_start=excluded.period_start,period_end=excluded.period_end,
+    last_checkout_session_id=excluded.last_checkout_session_id,
+    last_payment_at=excluded.last_payment_at,updated_at=excluded.updated_at;
+
+  return jsonb_build_object('ok',true,'activated',true);
+end;
+$$;
+
+revoke all on function public.activate_exam_scanner_pro_from_webhook(text,text,text,text,uuid) from public, anon, authenticated;
+grant execute on function public.activate_exam_scanner_pro_from_webhook(text,text,text,text,uuid) to service_role;

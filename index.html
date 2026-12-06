@@ -660,6 +660,8 @@
     const cloudControls=document.querySelector("#cloud-controls");
     const cloudStatus=document.querySelector("#cloud-status");
     const cloudBackupPanel=document.querySelector("#cloud-backup-panel");
+    const analyticsSection=document.querySelector(".analytics-section");
+    const printReportsButton=document.querySelector("#print-reports");
     const cloudBackupSelect=document.querySelector("#cloud-backup-select");
     let cloudUserId=null, cloudLoadingUserId=null, cloudReady=false, cloudSyncTimer=null, cloudSyncBusy=false, cloudSyncQueued=false, applyingCloudData=false;
     const CLOUD_OWNER_KEY="classscan-owner-id";
@@ -1703,6 +1705,11 @@
       billingUsage.append(summary,strong);
       upgradeProButton.textContent=isPro?"Renew Pro · ₱299":"Upgrade with GCash · ₱299/month";
       upgradeProButton.disabled=!authClient;
+      analyticsSection.hidden=!isPro;
+      printReportsButton.disabled=!isPro;
+      printReportsButton.title=isPro?"Print class reports":"Class reports are included with Pro Teacher.";
+      if(cloudControls)cloudControls.hidden=!isPro;
+      if(cloudBackupPanel)cloudBackupPanel.hidden=!isPro;
     }
     async function refreshBillingStatus(signedIn){
       if(!signedIn||!authClient){renderBillingStatus(null);billingUsage.textContent="Sign in to track your monthly grading allowance.";return;}
@@ -1755,9 +1762,9 @@
       studentName.value="";studentNumberInput.value="";studentClassInput.value="";rosterSelect.value="";
       renderRoster();renderSubjects();renderKey();renderHistory();resultCard.classList.remove("is-visible");
     }
-    function queueCloudSync(){if(!cloudReady||!cloudUserId)return;cloudSyncQueued=true;if(cloudSyncTimer)window.clearTimeout(cloudSyncTimer);cloudSyncTimer=window.setTimeout(()=>{syncWorkspaceToCloud();},1200);}
+    function queueCloudSync(){if(!cloudReady||!cloudUserId||billingSnapshot.plan!=="pro"||billingSnapshot.status!=="active"||!billingSnapshot.period_end||new Date(billingSnapshot.period_end)<=new Date())return;cloudSyncQueued=true;if(cloudSyncTimer)window.clearTimeout(cloudSyncTimer);cloudSyncTimer=window.setTimeout(()=>{syncWorkspaceToCloud();},1200);}
     async function syncWorkspaceToCloud(){
-      if(!authClient||!cloudReady||!cloudUserId)return;
+      if(!authClient||!cloudReady||!cloudUserId||billingSnapshot.plan!=="pro"||billingSnapshot.status!=="active"||!billingSnapshot.period_end||new Date(billingSnapshot.period_end)<=new Date())return;
       if(cloudSyncBusy){cloudSyncQueued=true;return;}
       cloudSyncBusy=true;cloudSyncQueued=false;cloudStatus.textContent="Syncing your records…";
       try{
@@ -1801,7 +1808,10 @@
         localStorage.setItem(CLOUD_OWNER_KEY,user.id);cloudReady=true;cloudLoadingUserId=null;
         if(data&&data.data){cloudStatus.textContent="Your cloud workspace is loaded";}
         else{cloudStatus.textContent="Backing up this browser’s existing workspace…";await syncWorkspaceToCloud();}
-        await loadCloudBackupHistory();await loadCloudAuditTrail();
+        await refreshBillingStatus(true);
+        if(billingSnapshot.plan==="pro"&&billingSnapshot.status==="active"&&billingSnapshot.period_end&&new Date(billingSnapshot.period_end)>new Date()){
+          await loadCloudBackupHistory();await loadCloudAuditTrail();
+        }
       }catch(error){console.error("Unable to load your private cloud workspace.",error);cloudReady=false;cloudLoadingUserId=null;cloudStatus.textContent="Cloud database setup is required";showNotice("Cloud sync could not start. Run the Supabase Phase 2 SQL setup, then sign out and sign in again.");}
     }
     document.querySelector("#cloud-sync-now").addEventListener("click",()=>{if(!cloudReady){showNotice("Sign in and finish cloud database setup before syncing.");return;}syncWorkspaceToCloud();});

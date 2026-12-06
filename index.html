@@ -432,6 +432,12 @@
     .billing-usage strong{color:#315e40}
     .billing-help{margin:10px 0 0;color:#859087;font-size:9px;line-height:1.5}
     @media(max-width:600px){.billing-heading{flex-direction:column}.billing-plans{grid-template-columns:1fr}}
+
+    .admin-panel{margin:0 0 18px;padding:18px;border:1px solid #dce5da;border-radius:12px;background:#fff;box-shadow:0 8px 24px rgba(34,65,45,.04)}
+    .admin-panel h2{margin:0;font-family:var(--display);font-size:17px;letter-spacing:-.03em}.admin-panel p{margin:6px 0 14px;color:#718075;font-size:11px;line-height:1.6}
+    .admin-invite-form{display:grid;grid-template-columns:1.1fr 1.2fr .8fr auto;gap:9px;align-items:end;margin-bottom:14px}.admin-field label{display:block;margin-bottom:6px;color:#58695d;font-size:10px;font-weight:700}.admin-field input,.admin-field select,.admin-account-role{width:100%;min-height:38px;padding:0 10px;border:1px solid #d9e2d7;border-radius:6px;background:#fff;color:#263b2f;font:inherit;font-size:11px}
+    .admin-table-wrap{overflow-x:auto}.admin-table{width:100%;border-collapse:collapse;font-size:11px}.admin-table th,.admin-table td{padding:10px 8px;border-top:1px solid #edf0eb;text-align:left;white-space:nowrap}.admin-table th{color:#78857b;font-size:9px;letter-spacing:.08em;text-transform:uppercase}.admin-account-status{color:#637368;font-size:10px}.admin-message{min-height:16px;margin:8px 0 0!important;color:#356b48!important}.admin-role-save{min-height:30px;padding:0 10px;border:1px solid #b8cbbb;border-radius:5px;background:#f6faf5;color:#315e40;cursor:pointer;font-size:10px;font-weight:700}
+    @media(max-width:720px){.admin-invite-form{grid-template-columns:1fr 1fr}.admin-invite-form button{min-height:38px}}
   </style>
 </head>
 <body>
@@ -461,6 +467,19 @@
       </div>
     </section>
 
+
+    <section class="admin-panel" id="admin-panel" aria-labelledby="admin-panel-title" hidden>
+      <h2 id="admin-panel-title">School accounts</h2>
+      <p>Invite teachers, manage administrator access, and review account roles. Each teacher's examination records remain private to that teacher.</p>
+      <form class="admin-invite-form" id="admin-invite-form">
+        <div class="admin-field"><label for="admin-invite-name">Full name</label><input id="admin-invite-name" name="full_name" maxlength="80" required></div>
+        <div class="admin-field"><label for="admin-invite-email">Email address</label><input id="admin-invite-email" name="email" type="email" required></div>
+        <div class="admin-field"><label for="admin-invite-role">Account role</label><select id="admin-invite-role" name="role"><option value="teacher">Teacher</option><option value="admin">Administrator</option></select></div>
+        <button class="small-button primary" id="admin-invite-submit" type="submit">Send invitation</button>
+      </form>
+      <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Name / Email</th><th>Role</th><th>Action</th></tr></thead><tbody id="admin-account-list"><tr><td colspan="3">Loading accounts…</td></tr></tbody></table></div>
+      <p class="admin-message" id="admin-message" role="status" aria-live="polite"></p>
+    </section>
 
     <section class="billing-panel" aria-labelledby="billing-title">
       <div class="billing-heading">
@@ -716,6 +735,13 @@
     const authUser = document.querySelector("#auth-user");
     const openSignupButton = document.querySelector("#open-signup");
     const signOutButton = document.querySelector("#sign-out");
+    const adminPanel=document.querySelector("#admin-panel");
+    const adminInviteForm=document.querySelector("#admin-invite-form");
+    const adminInviteRole=document.querySelector("#admin-invite-role");
+    const adminInviteSubmit=document.querySelector("#admin-invite-submit");
+    const adminAccountList=document.querySelector("#admin-account-list");
+    const adminMessage=document.querySelector("#admin-message");
+    let currentAccountRole="teacher", currentAccountIsOwner=false;
     let authMode = "signup";
     const resultCard = document.querySelector("#result-card");
     const resultWrongAnswers = document.querySelector("#result-wrong-answers");
@@ -1686,9 +1712,80 @@
       authUser.textContent = user ? `Signed in as ${user.email}` : "";
       openSignupButton.hidden = Boolean(user);
       signOutButton.hidden = !user;
+      if(!user){currentAccountRole="teacher";currentAccountIsOwner=false;adminPanel.hidden=true;}
+      else loadAccountRole(user);
       refreshBillingStatus(Boolean(user));
-
     }
+
+    async function loadAccountRole(user){
+      currentAccountIsOwner=String(user.email||"").toLowerCase()==="sereguillakimberly98@gmail.com";
+      try{
+        const {data,error}=await authClient.from("exam_scanner_profiles").select("role,full_name").eq("id",user.id).maybeSingle();
+        if(error)throw error;
+        currentAccountRole=currentAccountIsOwner?"admin":(data?.role||"teacher");
+        authUser.textContent=`Signed in as ${user.email} · ${currentAccountRole==="admin"?"Administrator":"Teacher"}`;
+        adminPanel.hidden=currentAccountRole!=="admin";
+        adminInviteRole.querySelector('option[value="admin"]').disabled=!currentAccountIsOwner;
+        if(currentAccountRole==="admin")loadAdminAccounts();
+      }catch(error){
+        console.warn("Account role information is not available. Apply supabase/accounts.sql.",error);
+        currentAccountRole=currentAccountIsOwner?"admin":"teacher";
+        adminPanel.hidden=true;
+      }
+    }
+
+    async function loadAdminAccounts(){
+      if(currentAccountRole!=="admin"||!authClient)return;
+      adminMessage.textContent="Loading account directory…";
+      const {data,error}=await authClient.functions.invoke("manage-accounts",{body:{action:"list"}});
+      if(error||data?.error){adminMessage.textContent=data?.error||error.message||"Could not load accounts.";return;}
+      adminAccountList.replaceChildren();
+      (data.accounts||[]).forEach(account=>{
+        const tr=document.createElement("tr");
+        const identity=document.createElement("td");
+        const name=document.createElement("strong");name.textContent=account.full_name||"Name not provided";
+        const email=document.createElement("div");email.className="admin-account-status";email.textContent=account.email;
+        identity.append(name,email);
+        const roleCell=document.createElement("td");
+        const roleSelect=document.createElement("select");roleSelect.className="admin-account-role";
+        ["teacher","admin"].forEach(role=>{const option=document.createElement("option");option.value=role;option.textContent=role==="admin"?"Administrator":"Teacher";roleSelect.append(option);});
+        roleSelect.value=account.role;
+        const protectedOwner=String(account.email||"").toLowerCase()==="sereguillakimberly98@gmail.com";
+        if(protectedOwner||(!currentAccountIsOwner&&account.role==="admin"))roleSelect.disabled=true;
+        if(!currentAccountIsOwner)roleSelect.querySelector('option[value="admin"]').disabled=true;
+        const actionCell=document.createElement("td");
+        if(protectedOwner){const tag=document.createElement("span");tag.className="admin-account-status";tag.textContent="Primary owner";actionCell.append(tag);}
+        else if(!currentAccountIsOwner&&account.role==="admin"){const tag=document.createElement("span");tag.className="admin-account-status";tag.textContent="Owner-managed";actionCell.append(tag);}
+        else{
+          const save=document.createElement("button");save.type="button";save.className="admin-role-save";save.textContent="Save role";
+          save.addEventListener("click",async()=>{
+            save.disabled=true;adminMessage.textContent="Updating account role…";
+            const result=await authClient.functions.invoke("manage-accounts",{body:{action:"set_role",user_id:account.id,role:roleSelect.value}});
+            if(result.error||result.data?.error)adminMessage.textContent=result.data?.error||result.error.message||"Role update failed.";
+            else{adminMessage.textContent="Account role updated.";loadAdminAccounts();}
+            save.disabled=false;
+          });
+          actionCell.append(save);
+        }
+        tr.append(identity,roleCell,actionCell);roleCell.append(roleSelect);adminAccountList.append(tr);
+      });
+      if(!(data.accounts||[]).length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=3;td.textContent="No accounts found.";tr.append(td);adminAccountList.append(tr);}
+      adminMessage.textContent=`${(data.accounts||[]).length} account(s) listed.`;
+    }
+
+    adminInviteForm.addEventListener("submit",async event=>{
+      event.preventDefault();
+      if(currentAccountRole!=="admin")return;
+      adminInviteSubmit.disabled=true;adminMessage.textContent="Sending invitation…";
+      const formData=new FormData(adminInviteForm);
+      const {data,error}=await authClient.functions.invoke("manage-accounts",{body:{
+        action:"invite",full_name:String(formData.get("full_name")||"").trim(),
+        email:String(formData.get("email")||"").trim(),role:String(formData.get("role")||"teacher")
+      }});
+      if(error||data?.error)adminMessage.textContent=data?.error||error.message||"Invitation failed.";
+      else{adminMessage.textContent=`Invitation sent to ${data.email} as ${data.role}.`;adminInviteForm.reset();loadAdminAccounts();}
+      adminInviteSubmit.disabled=false;
+    });
 
 
     function renderBillingStatus(data){
@@ -1769,9 +1866,10 @@
       studentName.value="";studentNumberInput.value="";studentClassInput.value="";rosterSelect.value="";
       renderRoster();renderSubjects();renderKey();renderHistory();resultCard.classList.remove("is-visible");
     }
-    function queueCloudSync(){if(!cloudReady||!cloudUserId||billingSnapshot.plan!=="pro"||billingSnapshot.status!=="active"||!billingSnapshot.period_end||new Date(billingSnapshot.period_end)<=new Date())return;cloudSyncQueued=true;if(cloudSyncTimer)window.clearTimeout(cloudSyncTimer);cloudSyncTimer=window.setTimeout(()=>{syncWorkspaceToCloud();},1200);}
+    function hasCloudAccess(){return Boolean(billingSnapshot.is_owner||(billingSnapshot.plan==="pro"&&billingSnapshot.status==="active"&&billingSnapshot.period_end&&new Date(billingSnapshot.period_end)>new Date()));}
+    function queueCloudSync(){if(!cloudReady||!cloudUserId||!hasCloudAccess())return;cloudSyncQueued=true;if(cloudSyncTimer)window.clearTimeout(cloudSyncTimer);cloudSyncTimer=window.setTimeout(()=>{syncWorkspaceToCloud();},1200);}
     async function syncWorkspaceToCloud(){
-      if(!authClient||!cloudReady||!cloudUserId||billingSnapshot.plan!=="pro"||billingSnapshot.status!=="active"||!billingSnapshot.period_end||new Date(billingSnapshot.period_end)<=new Date())return;
+      if(!authClient||!cloudReady||!cloudUserId||!hasCloudAccess())return;
       if(cloudSyncBusy){cloudSyncQueued=true;return;}
       cloudSyncBusy=true;cloudSyncQueued=false;cloudStatus.textContent="Syncing your records…";
       try{
@@ -1816,7 +1914,7 @@
         if(data&&data.data){cloudStatus.textContent="Your cloud workspace is loaded";}
         else{cloudStatus.textContent="Cloud backup is available with Pro Teacher.";}
         await refreshBillingStatus(true);
-        if(billingSnapshot.plan==="pro"&&billingSnapshot.status==="active"&&billingSnapshot.period_end&&new Date(billingSnapshot.period_end)>new Date()){
+        if(hasCloudAccess()){
           if(!data||!data.data){cloudStatus.textContent="Backing up this browser’s existing workspace…";await syncWorkspaceToCloud();}
           await loadCloudBackupHistory();await loadCloudAuditTrail();
         }else{

@@ -119,3 +119,42 @@ In Supabase Dashboard > Authentication > URL Configuration, ensure the site URL 
 Email invitations depend on the Supabase Auth email provider and SMTP delivery being configured. Test by signing in with the owner account, inviting a teacher, opening the invitation email, and confirming the teacher can sign in. Then test that a teacher cannot open or call the administrator account-management endpoint.
 
 The existing public signup and login flow remains in place; public signups are assigned the Teacher role by the database trigger. Google sign-in and password reset remain supported.
+
+## Phase 9: Mobile PWA and owner billing overview
+
+Phase 9 adds an installable Progressive Web App experience and a protected billing summary for administrators.
+
+### Mobile installation
+
+The GitHub Pages site includes:
+
+- `manifest.webmanifest` with standalone app display and app metadata.
+- `icon.svg` for supported PWA installation surfaces.
+- `sw.js` to cache the application shell and provide an offline fallback page.
+- An install button that uses the browser's native install prompt where available, plus installation instructions for browsers that do not expose that prompt.
+- Online/offline connection status in the application header.
+
+The service worker caches the **app shell only**. This is not full offline grading or offline cloud synchronization. Sign-in, Supabase services, invitations, checkout, cloud backup, and other network-dependent features require an internet connection. Third-party scripts and fonts are not guaranteed to be available offline. Test installation from the deployed HTTPS GitHub Pages site, not from a local `file://` URL.
+
+On Android, use the browser's Install app / Add to Home Screen option if the install prompt is not shown. On iPhone, open the site in Safari, tap Share, and choose Add to Home Screen.
+
+### Administrator billing overview
+
+Run `supabase/phase9.sql` after `supabase/billing.sql` and `supabase/accounts.sql`. It adds a service-role-only RPC that verifies the caller's administrator profile and returns aggregate account counts, active Pro count, confirmed gross payment collections, and gross collections over the last 30 days. It does not expose individual teacher payment records or student data to the browser.
+
+Deploy the updated account-management function:
+
+```powershell
+npx.cmd supabase functions deploy manage-accounts
+```
+
+The administrator School accounts panel displays these aggregate figures. Collections are gross payment amounts before PayMongo processing fees, taxes, refunds, or other adjustments; they are not net profit or a bank balance.
+
+### Phase 9 files
+
+- `manifest.webmanifest`: PWA metadata.
+- `icon.svg`: app icon.
+- `sw.js`: application-shell cache and offline fallback.
+- `offline.html`: offline message.
+- `supabase/phase9.sql`: protected administrator billing summary.
+- `supabase/functions/manage-accounts/index.ts`: administrator-only billing summary action.

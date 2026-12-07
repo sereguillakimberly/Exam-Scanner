@@ -1,5 +1,17 @@
 # Exam-Scanner
 
+## Installable app (mobile and desktop)
+
+Exam Scanner is published as a Progressive Web App (PWA). Open the HTTPS website in a supported browser and use **Install app** or the browser's **Install app / Add to Home screen** command.
+
+- **Android:** Open the website in Chrome or Edge, then tap **Install app** or choose **Install app** from the browser menu.
+- **iPhone/iPad:** Open the website in Safari, tap **Share**, then choose **Add to Home Screen**.
+- **Windows:** Open the website in Chrome or Edge and choose **Install app** from the address bar or browser menu.
+- **Mac:** Open the website in a supported Chromium browser and choose **Install app**. Safari users can use **Add to Dock** on supported macOS versions.
+
+The app shell and core page are cached after the first successful visit. Sign-in, Google authentication, cloud sync, GCash receipt submission/approval, and other server-connected features still require an internet connection. Camera access requires the browser's secure HTTPS context and camera permission. To receive updates, reconnect to the internet and reopen the installed app.
+
+
 Choose a subject and exam, set the answer key, print four scanner-ready copies on one long bond paper, then cut and scan one copy at a time for instant scores. Review unclear marks before grading; answer-sheet images are processed in the browser and are not uploaded.
 
 ## Accounts

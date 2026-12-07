@@ -439,6 +439,7 @@
     .billing-usage{margin-top:13px;padding-top:12px;border-top:1px solid #e8ede6;color:#68776d;font-size:10px;line-height:1.6}
     .billing-usage strong{color:#315e40}
     .billing-help{margin:10px 0 0;color:#859087;font-size:9px;line-height:1.5}
+    .prepaid-wallet{margin-top:14px;padding:14px;border:1px solid #dce8d9;border-radius:9px;background:#f5f9f3}.prepaid-wallet form{display:grid;gap:8px;max-width:520px}.prepaid-wallet label{font-size:10px;font-weight:700}.prepaid-wallet input{width:100%;padding:10px;border:1px solid #d8e1d6;border-radius:6px}.prepaid-wallet h3{margin:0 0 6px;font-size:13px}.prepaid-wallet p{font-size:11px;line-height:1.6}.prepaid-history-card,.prepaid-admin-card{margin-top:10px;padding:11px;border:1px solid #e2e8df;border-radius:8px;font-size:11px}.prepaid-admin-card button{margin:8px 6px 0 0}
     @media(max-width:600px){.billing-heading{flex-direction:column}.billing-plans{grid-template-columns:1fr}}
 
     .manual-gcash-panel,.manual-gcash-admin{margin-top:16px;padding:16px;border:1px solid #dfe7dd;border-radius:10px;background:#fff}
@@ -527,6 +528,7 @@
         </article>
       </div>
       <div class="billing-usage" id="billing-usage">Sign in to track your monthly grading allowance.</div>
+      <section class="prepaid-wallet" id="prepaid-wallet-panel" hidden><h3>Prepaid scanning · ₱1 per answer sheet</h3><p>Starter accounts first receive 20 free graded sheets each month. After that, each graded sheet costs ₱1 from your approved prepaid balance. Active Pro accounts use their 500 monthly sheets first, then prepaid balance if needed.</p><p><strong>Available prepaid sheets: <span id="prepaid-balance">Sign in to view</span></strong></p><div class="gcash-destination" id="prepaid-gcash-destination">Loading GCash details…</div><form id="prepaid-topup-form"><label for="prepaid-amount">Top-up amount in pesos (₱1 = 1 sheet)</label><input id="prepaid-amount" type="number" min="1" max="100000" step="1" required placeholder="e.g. 100"><label for="prepaid-reference">GCash reference number</label><input id="prepaid-reference" type="text" maxlength="80" required><label for="prepaid-receipt">GCash receipt (JPG, PNG, WEBP or PDF; max 5 MB)</label><input id="prepaid-receipt" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required><button class="small-button primary" id="prepaid-submit" type="submit">Submit prepaid top-up for approval</button><p id="prepaid-submit-message" role="status"></p></form><div id="my-prepaid-topups"></div></section>
       <div class="billing-history" id="billing-history" hidden>
         <h3>Recent payment history</h3>
         <div class="admin-table-wrap"><table><thead><tr><th>Date</th><th>Reference</th><th>Amount</th><th>Status</th></tr></thead><tbody id="billing-history-rows"><tr><td colspan="4">Loading payment history…</td></tr></tbody></table></div>
@@ -578,6 +580,7 @@
           <div class="admin-pagination"><span id="admin-teacher-page">—</span><span><button class="small-button" id="admin-teacher-prev" type="button" disabled>Previous</button> <button class="small-button" id="admin-teacher-next" type="button" disabled>Next</button></span></div>
         </section>
         <div id="gcash-admin-submissions"></div>
+        <section class="prepaid-wallet" id="prepaid-admin-panel" hidden><h3>Prepaid top-up approvals</h3><div id="prepaid-admin-submissions">Loading…</div></section>
       </div>
       <p class="billing-help">Subscriptions are paid manually and last 3 months (90 days). Access is not activated by submitting a receipt; the administrator must verify and approve the payment.</p>
     </section>
@@ -798,6 +801,7 @@
     const billingHistory=document.querySelector("#billing-history");
     const billingHistoryRows=document.querySelector("#billing-history-rows");
     const upgradeProButton=document.querySelector("#upgrade-pro-button");
+    const prepaidBalance=document.querySelector("#prepaid-balance"),prepaidPanel=document.querySelector("#prepaid-wallet-panel"),prepaidDestination=document.querySelector("#prepaid-gcash-destination"),prepaidForm=document.querySelector("#prepaid-topup-form"),prepaidMessage=document.querySelector("#prepaid-submit-message"),myPrepaidTopups=document.querySelector("#my-prepaid-topups"),prepaidAdminPanel=document.querySelector("#prepaid-admin-panel"),prepaidAdminSubmissions=document.querySelector("#prepaid-admin-submissions");let prepaidWalletBalance=0;
     let billingSnapshot={plan:"starter",status:"active",monthly_graded_count:0,period_end:null};
 
     const notice = document.querySelector("#app-notice");
@@ -1949,6 +1953,7 @@
       const daysLeft=billingSnapshot.period_end?Math.ceil((new Date(billingSnapshot.period_end)-new Date())/86400000):null;
       strong.textContent=isOwner?" Complimentary owner access.":(isPro&&billingSnapshot.period_end?(daysLeft<=7?` Pro access expires in ${Math.max(0,daysLeft)} day(s), on ${new Date(billingSnapshot.period_end).toLocaleDateString()}. Renew to keep Pro features.`:` Pro access until ${new Date(billingSnapshot.period_end).toLocaleDateString()}.`):" Upgrade to Pro for 500 answer sheets per month.");
       billingUsage.append(summary,strong);
+      if(prepaidBalance)prepaidBalance.textContent=prepaidWalletBalance.toLocaleString()+" sheets";
       upgradeProButton.textContent=isOwner?"Pay manually with GCash · ₱100 / 3 months":(isPro?"Renew Pro · ₱100 / 3 months":"Pay manually with GCash · ₱100 / 3 months");
       upgradeProButton.disabled=!authClient;
       analyticsSection.hidden=!isPro;
@@ -1957,6 +1962,10 @@
       if(cloudControls)cloudControls.hidden=!isPro;
       if(cloudBackupPanel)cloudBackupPanel.hidden=!isPro;
     }
+    async function refreshPrepaidWallet(){const {data,error}=await authClient.rpc("get_my_prepaid_wallet");if(error){prepaidBalance.textContent="Unavailable";return;}prepaidWalletBalance=Number(data?.balance)||0;prepaidBalance.textContent=prepaidWalletBalance.toLocaleString()+" sheets";}
+    async function loadMyPrepaidTopups(){const {data,error}=await authClient.rpc("get_my_prepaid_topups");myPrepaidTopups.replaceChildren();if(error)return;(data||[]).forEach(p=>{const el=document.createElement("div");el.className="prepaid-history-card";el.textContent=new Date(p.created_at).toLocaleString()+" · ₱"+p.amount_pesos+" · "+p.amount_pesos+" sheets · "+p.status.toUpperCase();myPrepaidTopups.append(el);});}
+    async function loadAdminPrepaidTopups(){const {data,error}=await authClient.rpc("admin_list_prepaid_topups");prepaidAdminSubmissions.replaceChildren();if(error){prepaidAdminSubmissions.textContent=error.message;return;}if(!data?.length){prepaidAdminSubmissions.textContent="No prepaid top-ups yet.";return;}data.forEach(p=>{const el=document.createElement("article");el.className="prepaid-admin-card";const title=document.createElement("strong");title.textContent=p.email+" · ₱"+p.amount_pesos+" · "+p.amount_pesos+" sheets · "+p.status.toUpperCase();const ref=document.createElement("p");ref.textContent="GCash reference: "+p.reference_number+" · "+new Date(p.created_at).toLocaleString();const receipt=document.createElement("button");receipt.className="small-button";receipt.textContent="View receipt";receipt.onclick=async()=>{const {data:d,error:e}=await authClient.storage.from("gcash-receipts").createSignedUrl(p.receipt_path,600);if(e){showNotice(e.message);return;}window.open(d.signedUrl,"_blank","noopener");};el.append(title,ref,receipt);if(p.status==="pending"){const ok=document.createElement("button");ok.className="small-button primary";ok.textContent="Approve · Add "+p.amount_pesos+" sheets";ok.onclick=()=>reviewPrepaidTopup(p.id,"approved");const no=document.createElement("button");no.className="small-button";no.textContent="Reject";no.onclick=()=>reviewPrepaidTopup(p.id,"rejected");el.append(ok,no);}prepaidAdminSubmissions.append(el);});}
+    async function reviewPrepaidTopup(id,decision){const note=decision==="rejected"?(prompt("Optional rejection reason")||""):"";const {data,error}=await authClient.rpc("admin_review_prepaid_topup",{p_topup_id:id,p_decision:decision,p_admin_note:note});if(error){showNotice(error.message);return;}showNotice(decision==="approved"?data.credited_sheets+" prepaid sheet credits added.":"Prepaid top-up rejected.");await loadAdminPrepaidTopups();await refreshPrepaidWallet();}
     async function loadPaymentHistory(){
       if(!authClient||!billingHistory||!billingHistoryRows)return;
       billingHistory.hidden=false;
@@ -2018,6 +2027,7 @@
       gcashDestination.textContent=data?.gcash_number
         ? "GCash number: "+data.gcash_number+"\nAccount name: "+(data.gcash_account_name||"Not specified")+"\nAmount: ₱100\nSubscription: 3 months (90 days)"
         : "The administrator has not entered the GCash payment number yet.";
+      if(prepaidDestination)prepaidDestination.textContent=data?.gcash_number?"GCash number: "+data.gcash_number+"\nAccount name: "+(data.gcash_account_name||"Not specified")+"\n₱1 = 1 answer sheet.":"The administrator has not entered the GCash payment number yet.";
       const numberField=document.querySelector("#admin-gcash-number");
       const nameField=document.querySelector("#admin-gcash-name");
       if(manualGcashIsAdmin&&numberField){numberField.value=data?.gcash_number||"";nameField.value=data?.gcash_account_name||"";}
@@ -2153,6 +2163,7 @@
       }catch(error){console.error("GCash submission failed",error);gcashSubmitMessage.textContent=error.message||"Could not submit payment. Please try again.";}
       finally{submit.disabled=false;}
     });
+    prepaidForm.addEventListener("submit",async event=>{event.preventDefault();const {data:sd}=await authClient.auth.getSession();if(!sd.session){showNotice("Sign in before submitting a prepaid top-up.");return;}const amount=Number(document.querySelector("#prepaid-amount").value),ref=document.querySelector("#prepaid-reference").value.trim(),file=document.querySelector("#prepaid-receipt").files[0];if(!Number.isInteger(amount)||amount<1||amount>100000){prepaidMessage.textContent="Enter a whole-peso amount from ₱1 to ₱100,000.";return;}if(!file||file.size>5*1024*1024){prepaidMessage.textContent="Choose a receipt up to 5 MB.";return;}const ext={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","application/pdf":"pdf"}[file.type];if(!ext){prepaidMessage.textContent="Use JPG, PNG, WEBP or PDF.";return;}const btn=document.querySelector("#prepaid-submit");btn.disabled=true;try{const path=sd.session.user.id+"/"+crypto.randomUUID()+"."+ext;const {error:up}=await authClient.storage.from("gcash-receipts").upload(path,file,{contentType:file.type,upsert:false});if(up)throw up;const {data,error}=await authClient.rpc("submit_prepaid_topup",{p_amount_pesos:amount,p_reference_number:ref,p_receipt_path:path});if(error)throw error;prepaidForm.reset();prepaidMessage.textContent="Top-up submitted. "+data.sheets+" sheet credits will be added after approval.";await loadMyPrepaidTopups();}catch(e){prepaidMessage.textContent=e.message||"Top-up submission failed.";}finally{btn.disabled=false;}});
     gcashSettingsForm.addEventListener("submit",async(event)=>{
       event.preventDefault();
       const {error}=await authClient.rpc("save_manual_gcash_settings",{
@@ -2170,7 +2181,9 @@
       if(!session?.user)return;
       await loadManualGcashSettings();
       if(manualGcashPanel.hidden===false)await loadMyManualGcashPayments();
-      if(manualGcashIsAdmin)await loadAdminManualGcashPayments();
+      prepaidPanel.hidden=!session?.user;prepaidAdminPanel.hidden=!manualGcashIsAdmin;
+      if(session?.user){await refreshPrepaidWallet();await loadMyPrepaidTopups();}
+      if(manualGcashIsAdmin){await loadAdminManualGcashPayments();await loadAdminPrepaidTopups();}
     }
     upgradeProButton.addEventListener("click",async()=>{
       if(!authClient){showNotice("The account service is unavailable. Please refresh and sign in.");return;}

@@ -2,7 +2,7 @@
 
 ## Prepaid GCash scanning
 
-Teachers can optionally use prepaid scanning at **₱1 per graded answer sheet**. Starter accounts continue to receive 20 free graded sheets each month; once that monthly allowance is used, the app deducts one prepaid sheet credit per graded sheet. Active Pro accounts use their 500 monthly grading allowance first and can use prepaid credits after that allowance is exhausted.
+Teachers can optionally use prepaid scanning at **₱1 per graded answer sheet**. Teachers can select **Use prepaid credits first** to deduct one credit for each graded sheet immediately, instead of using their monthly plan allowance. If that option is not selected, Starter accounts use their 20 free monthly sheets first and Pro accounts use their 500 monthly sheets first; prepaid credits are then used after the included allowance runs out.
 
 To add prepaid credits, a teacher enters a whole-peso top-up amount, uploads the GCash receipt and reference number, and submits it for administrator review. Once approved, every peso adds one sheet credit. The administrator reviews these separately under **Prepaid top-up approvals**. Pending or rejected submissions do not add credits.
 

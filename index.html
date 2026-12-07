@@ -2157,7 +2157,7 @@
       const email=String(session?.user?.email||"").toLowerCase();
       manualGcashIsAdmin=email==="sereguillakimberly98@gmail.com";
       manualGcashAdmin.hidden=!manualGcashIsAdmin;
-      manualGcashPanel.hidden=!session?.user||email==="sereguillakimberly98@gmail.com";
+      manualGcashPanel.hidden=!session?.user;
       if(!session?.user)return;
       await loadManualGcashSettings();
       if(manualGcashPanel.hidden===false)await loadMyManualGcashPayments();

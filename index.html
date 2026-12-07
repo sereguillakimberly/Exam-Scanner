@@ -1847,6 +1847,19 @@
       }catch(error){console.warn("Could not persist the restored workspace locally.",error);showNotice("Your workspace loaded, but this browser could not cache all changes. Check available storage.");}
       finally{applyingCloudData=false;}
       studentName.value="";studentNumberInput.value="";studentClassInput.value="";rosterSelect.value="";
+      // Keep the previously requested removal of the old Exam Scanner app-shell worker.
+      if ("serviceWorker" in navigator) {
+        const appScope = new URL("./", location.href).href;
+        navigator.serviceWorker.getRegistrations().then(registrations => {
+          registrations.filter(registration => registration.scope === appScope)
+            .forEach(registration => registration.unregister());
+        }).catch(error => console.warn("Could not unregister the previous app worker.", error));
+      }
+      if ("caches" in window) {
+        caches.keys().then(keys => Promise.all(
+          keys.filter(key => key.startsWith("exam-scanner-shell-")).map(key => caches.delete(key))
+        )).catch(error => console.warn("Could not clear the previous app cache.", error));
+      }
       renderRoster();renderSubjects();renderKey();renderHistory();resultCard.classList.remove("is-visible");
     }
     function clearActiveWorkspace(){applyWorkspaceData({version:2,subjects:[],activeSubject:"",savedKeys:{},students:[],results:[]});}

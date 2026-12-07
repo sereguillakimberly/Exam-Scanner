@@ -1478,8 +1478,13 @@
       advice.forEach(text=>{const li=document.createElement("li");li.textContent=text;tips.appendChild(li);});
     }
 
+    function getAnalyticsRows(){
+      return results.filter(r=>r&&(!activeSubject||r.subject===activeSubject)&&Number.isFinite(Number(r.score))&&Number.isFinite(Number(r.total))&&Number(r.total)>0)
+        .map(r=>({...r,percent:Number.isFinite(Number(r.percent))?Number(r.percent):Math.round(Number(r.score)/Number(r.total)*100)}));
+    }
+
     function renderAnalytics(){
-      const rows=results.filter(r=>r&&(!activeSubject||r.subject===activeSubject)&&Number.isFinite(Number(r.percent))&&Number.isFinite(Number(r.total))&&Number(r.total)>0);
+      const rows=getAnalyticsRows();
       document.querySelector("#analytics-scope").textContent=activeSubject||"All subjects";
       const avg=document.querySelector("#analytics-average"),note=document.querySelector("#analytics-average-note"),items=document.querySelector("#item-analysis"),ins=document.querySelector("#assessment-insights"),tips=document.querySelector("#remedial-suggestions"),progress=document.querySelector("#student-progress"),assistantButton=document.querySelector("#generate-assessment-assistant");
       if(!rows.length){
@@ -1517,7 +1522,7 @@
     }
     document.querySelector("#refresh-analytics").addEventListener("click",renderAnalytics);
     document.querySelector("#generate-assessment-assistant").addEventListener("click",()=>{
-      const rows=results.filter(r=>r&&(!activeSubject||r.subject===activeSubject)&&Number.isFinite(Number(r.percent))&&Number.isFinite(Number(r.total))&&Number(r.total)>0);
+      const rows=getAnalyticsRows();
       generateAssessmentAssistant(rows,buildItemAnalysis(rows));
     });
 

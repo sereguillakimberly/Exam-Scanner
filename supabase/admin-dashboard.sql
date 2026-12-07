@@ -1,5 +1,4 @@
 -- Secure administrator overview for Exam Scanner.
--- Only the exact administrator identity can read account-level subscription metrics.
 create or replace function public.admin_get_exam_scanner_overview(
   p_search text default null,
   p_limit integer default 25,
@@ -23,60 +22,28 @@ begin
     raise exception 'Administrator access required';
   end if;
 
-  select count(*)::integer
-    into v_total
+  select count(*)::integer into v_total
   from auth.users u
   where lower(coalesce(u.email,'')) not in ('sereguillakimberly98@gmail.com','sereguillak@gmail.com')
-    and (
-      nullif(trim(coalesce(p_search,'')),'') is null
-      or u.email ilike '%' || trim(p_search) || '%'
-    );
+    and (nullif(trim(coalesce(p_search,'')),'') is null or u.email ilike '%' || trim(p_search) || '%');
 
   select jsonb_build_object(
     'registered_teachers', count(*)::integer,
-    'active_pro', count(*) filter (
-      where b.plan='pro' and b.status='active' and b.period_end > now()
-    )::integer,
-    'expired_pro', count(*) filter (
-      where b.plan='pro' and b.period_end <= now()
-    )::integer,
-    'inactive', count(*) filter (
-      where b.status in ('past_due','cancelled')
-    )::integer,
-    'starter', count(*) filter (
-      where b.user_id is null
-         or b.plan='starter'
-         or (b.plan='pro' and b.period_end > now() and b.status='active') is false
-    )::integer,
-    'pending_payments', (
-      select count(*)::integer
-      from public.exam_scanner_manual_payments mp
-      where mp.status='pending'
-    ),
-    'approved_manual_payments', (
-      select count(*)::integer
-      from public.exam_scanner_manual_payments mp
-      where mp.status='approved'
-    ),
-    'rejected_manual_payments', (
-      select count(*)::integer
-      from public.exam_scanner_manual_payments mp
-      where mp.status='rejected'
-    ),
-    'revenue_php', round((
-      coalesce((
-        select sum(paid.amount)::numeric
-        from (
-          select mp.amount
-          from public.exam_scanner_manual_payments mp
-          where mp.status='approved'
-          union all
-          select po.amount
-          from public.exam_scanner_payment_orders po
-          where po.status='paid'
-        ) paid
-      ),0) / 100
-    ),2),
+    'active_pro', count(*) filter (where b.plan='pro' and b.status='active' and b.period_end > now())::integer,
+    'expired_pro', count(*) filter (where b.plan='pro' and b.period_end <= now())::integer,
+    'inactive', count(*) filter (where b.status in ('past_due','cancelled'))::integer,
+    'starter', count(*) filter (where b.user_id is null or b.plan='starter')::integer,
+    'pending_payments', (select count(*)::integer from public.exam_scanner_manual_payments mp where mp.status='pending'),
+    'approved_manual_payments', (select count(*)::integer from public.exam_scanner_manual_payments mp where mp.status='approved'),
+    'rejected_manual_payments', (select count(*)::integer from public.exam_scanner_manual_payments mp where mp.status='rejected'),
+    'revenue_php', round((coalesce((
+      select sum(paid.amount)::numeric
+      from (
+        select mp.amount from public.exam_scanner_manual_payments mp where mp.status='approved'
+        union all
+        select po.amount from public.exam_scanner_payment_orders po where po.status='paid'
+      ) paid
+    ),0) / 100),2),
     'paid_transactions', (
       (select count(*) from public.exam_scanner_manual_payments mp where mp.status='approved')
       + (select count(*) from public.exam_scanner_payment_orders po where po.status='paid')
@@ -107,31 +74,21 @@ begin
         else 'starter'
       end as subscription_status,
       coalesce(b.monthly_graded_count,0)::integer as monthly_graded_count,
-      case
-        when b.plan='pro' and b.status='active' and b.period_end > now() then 500
-        else 20
-      end as grading_limit,
-      b.period_end,
+      case when b.plan='pro' and b.status='active' and b.period_end > now() then 500 else 20 end as grading_limit,
+      case when b.plan='pro' then b.period_end else null end as period_end,
       b.last_payment_at
     from auth.users u
     left join public.exam_scanner_billing b on b.user_id=u.id
     where lower(coalesce(u.email,'')) not in ('sereguillakimberly98@gmail.com','sereguillak@gmail.com')
-      and (
-        nullif(trim(coalesce(p_search,'')),'') is null
-        or u.email ilike '%' || trim(p_search) || '%'
-      )
+      and (nullif(trim(coalesce(p_search,'')),'') is null or u.email ilike '%' || trim(p_search) || '%')
     order by u.created_at desc
     limit v_limit offset v_offset
   ) t;
 
   return jsonb_build_object(
-    'summary', v_summary,
-    'teachers', v_teachers,
-    'pagination', jsonb_build_object(
-      'offset', v_offset,
-      'limit', v_limit,
-      'total', v_total
-    )
+    'summary',v_summary,
+    'teachers',v_teachers,
+    'pagination',jsonb_build_object('offset',v_offset,'limit',v_limit,'total',v_total)
   );
 end;
 $$;

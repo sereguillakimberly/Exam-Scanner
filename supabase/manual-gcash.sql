@@ -3,7 +3,7 @@ create table if not exists public.exam_scanner_manual_payments (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   reference_number text not null,
-  amount integer not null default 29900 check (amount = 29900),
+  amount integer not null default 10000 check (amount = 10000),
   currency text not null default 'PHP' check (currency = 'PHP'),
   receipt_path text not null,
   status text not null default 'pending' check (status in ('pending','approved','rejected')),
@@ -42,7 +42,7 @@ returns jsonb language plpgsql stable security definer set search_path=public,pg
 declare s public.exam_scanner_payment_settings%rowtype;
 begin
   select * into s from public.exam_scanner_payment_settings where id=true;
-  return jsonb_build_object('gcash_number',s.gcash_number,'gcash_account_name',s.gcash_account_name,'amount',299,'duration_days',30,'grading_limit',500);
+  return jsonb_build_object('gcash_number',s.gcash_number,'gcash_account_name',s.gcash_account_name,'amount',299,'duration_days',90,'grading_limit',500);
 end; $$;
 revoke all on function public.get_manual_gcash_settings() from public,anon;
 grant execute on function public.get_manual_gcash_settings() to authenticated;
@@ -63,7 +63,6 @@ returns jsonb language plpgsql security definer set search_path=public,pg_temp a
 declare v_uid uuid := auth.uid(); v_id uuid;
 begin
   if v_uid is null then raise exception 'Sign in before submitting payment'; end if;
-  if lower(coalesce(auth.jwt()->>'email','')) in ('sereguillakimberly98@gmail.com','sereguillak@gmail.com') then raise exception 'The owner account does not need a subscription'; end if;
   if length(trim(coalesce(p_reference_number,''))) < 5 or length(trim(p_reference_number)) > 80 then raise exception 'Enter a valid GCash reference number'; end if;
   if p_receipt_path is null or split_part(p_receipt_path,'/',1) <> v_uid::text then raise exception 'Invalid receipt upload'; end if;
   if not exists(select 1 from storage.objects where bucket_id='gcash-receipts' and name=p_receipt_path and owner_id=v_uid::text) then raise exception 'Upload your payment receipt before submitting'; end if;
@@ -103,7 +102,7 @@ begin
   update public.exam_scanner_manual_payments set status=p_decision,admin_note=left(coalesce(p_admin_note,''),500),reviewed_at=v_now where id=p_payment_id;
   if p_decision='approved' then
     insert into public.exam_scanner_billing(user_id,plan,status,monthly_graded_count,period_start,period_end,last_payment_at,updated_at)
-    values(p.user_id,'pro','active',0,v_now,v_now+interval '30 days',v_now,v_now)
+    values(p.user_id,'pro','active',0,v_now,v_now+interval '90 days',v_now,v_now)
     on conflict(user_id) do update set plan='pro',status='active',monthly_graded_count=0,period_start=v_now,period_end=v_now+interval '30 days',last_payment_at=v_now,updated_at=v_now;
   end if;
   return jsonb_build_object('ok',true,'status',p_decision,'user_id',p.user_id);

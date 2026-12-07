@@ -103,7 +103,9 @@ end; $$;
 revoke all on function public.admin_review_prepaid_topup(uuid,text,text) from public,anon;
 grant execute on function public.admin_review_prepaid_topup(uuid,text,text) to authenticated;
 
-create or replace function public.consume_exam_scanner_credit(p_user_id uuid)
+-- The teacher can choose prepaid-first mode; otherwise free/Pro monthly quota is used first.
+drop function if exists public.consume_exam_scanner_credit(uuid);
+create function public.consume_exam_scanner_credit(p_user_id uuid,p_prefer_prepaid boolean default false)
 returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
 declare v_row public.exam_scanner_billing%rowtype; v_limit integer; v_wallet integer:=0;
 begin
@@ -114,6 +116,16 @@ begin
   update public.exam_scanner_billing set plan='starter',status='active',monthly_graded_count=0,period_start=now(),period_end=now()+interval '1 month',updated_at=now() where user_id=p_user_id returning * into v_row;
  end if;
  if v_row.plan='pro' and v_row.status='active' and v_row.period_end>now() then v_limit:=500; else v_limit:=20; end if;
+ if p_prefer_prepaid then
+  insert into public.exam_scanner_prepaid_wallets(user_id,balance) values(p_user_id,0) on conflict(user_id) do nothing;
+  select balance into v_wallet from public.exam_scanner_prepaid_wallets where user_id=p_user_id for update;
+  if v_wallet>0 then
+   update public.exam_scanner_prepaid_wallets set balance=balance-1,updated_at=now() where user_id=p_user_id returning balance into v_wallet;
+   insert into public.exam_scanner_prepaid_transactions(user_id,amount,transaction_type) values(p_user_id,-1,'scan');
+   return jsonb_build_object('allowed',true,'plan',v_row.plan,'used',v_row.monthly_graded_count,'limit',v_limit,'period_end',v_row.period_end,'billing_source','prepaid','wallet_balance',v_wallet);
+  end if;
+  return jsonb_build_object('allowed',false,'plan',v_row.plan,'used',v_row.monthly_graded_count,'limit',v_limit,'period_end',v_row.period_end,'wallet_balance',0,'prepaid_required',true);
+ end if;
  if v_row.monthly_graded_count<v_limit then
   update public.exam_scanner_billing set monthly_graded_count=monthly_graded_count+1,updated_at=now() where user_id=p_user_id returning * into v_row;
   return jsonb_build_object('allowed',true,'plan',v_row.plan,'used',v_row.monthly_graded_count,'limit',v_limit,'period_end',v_row.period_end,'billing_source',case when v_limit=500 then 'pro' else 'starter' end);
@@ -127,5 +139,5 @@ begin
  end if;
  return jsonb_build_object('allowed',false,'plan',v_row.plan,'used',v_row.monthly_graded_count,'limit',v_limit,'period_end',v_row.period_end,'wallet_balance',0,'prepaid_required',true);
 end; $$;
-revoke all on function public.consume_exam_scanner_credit(uuid) from public,anon,authenticated;
-grant execute on function public.consume_exam_scanner_credit(uuid) to service_role;
+revoke all on function public.consume_exam_scanner_credit(uuid,boolean) from public,anon,authenticated;
+grant execute on function public.consume_exam_scanner_credit(uuid,boolean) to service_role;

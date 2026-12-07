@@ -1413,7 +1413,7 @@
         if(!attempts.length)continue;
         let incorrect=0,blank=0;
         attempts.forEach(result=>{
-          const miss=result.wrongAnswers.find(answer=>Number(answer.question)===question);
+          const miss=result.wrongAnswers.find(answer=>answer&&Number(answer.question)===question);
           if(miss){incorrect++;if(!miss.studentAnswer||miss.studentAnswer==="—")blank++;}
         });
         const correct=attempts.length-incorrect;
@@ -2224,6 +2224,7 @@
     renderSubjects();
     renderKey();
     renderHistory();
+    renderAnalytics();
   </script>
 </body>
 </html>

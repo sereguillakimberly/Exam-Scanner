@@ -33,10 +33,10 @@ Phase 3 adds a local assessment analytics workspace. Item analysis identifies fr
 ## Teacher plans and manual GCash payments
 
 - **Starter — free:** 20 graded answer sheets per billing period and up to 2 subjects.
-- **Pro Teacher — ₱299 for 30 days:** 500 graded answer sheets, unlimited subjects, and the listed Pro classroom tools.
-- Teachers sign in, pay ₱299 directly to the GCash number displayed in the app, then submit their GCash reference number and payment receipt.
+- **Pro Teacher — ₱100 for 3 months (90 days):** 500 graded answer sheets per month, unlimited subjects, and the listed Pro classroom tools.
+- Teachers sign in, pay ₱100 directly to the GCash number displayed in the app, then submit their GCash reference number and payment receipt.
 - The administrator account `sereguillakimberly98@gmail.com` sets the GCash number and account name in the administrator panel, reviews receipts, and approves or rejects submissions.
-- Approval immediately activates 30 days of Pro access and resets the teacher's grading allowance to 500. A submitted receipt alone does not activate access.
+- Approval immediately activates 90 days of Pro access and resets the teacher's monthly grading allowance to 500. A submitted receipt alone does not activate access.
 - Receipt files are stored in a private Supabase Storage bucket. Payment submissions and administrator actions are protected by server-side PostgreSQL functions; teachers cannot approve payments or edit billing entitlements.
 - The administrator dashboard also shows registered teacher totals, active/expired Pro counts, Starter accounts, pending GCash submissions, recorded payment revenue, and a searchable paginated teacher list with grading usage and subscription dates. Its data is returned by the administrator-only `admin_get_exam_scanner_overview` RPC.
 - Renewals are manual. There is no automatic recurring GCash charge.
@@ -54,5 +54,5 @@ The browser uses only the Supabase publishable key. Do not put a service-role ke
 
 ### Owner complimentary access
 
-The owner account `sereguillakimberly98@gmail.com` is excluded from paid subscriptions. When that exact authenticated Supabase email signs in, the app grants lifetime Pro feature access and unlimited grading without consuming Starter or Pro credits. The server-side `consume-exam-credit` function independently checks the authenticated Supabase user email and bypasses the monthly quota; the server-side checkout function rejects attempts to purchase a subscription for this account. This exception is tied to the authenticated email returned by Supabase, not a user-editable profile field. Keep access to the owner's email account secure.
+The owner account `sereguillakimberly98@gmail.com` retains lifetime Pro feature access and unlimited grading. The secondary owner account `sereguillak@gmail.com` also retains owner privileges; the GCash subscription flow can be opened from its plan button, but owner-level grading access remains unlimited. When that exact authenticated Supabase email signs in, the app grants lifetime Pro feature access and unlimited grading without consuming Starter or Pro credits. The server-side `consume-exam-credit` function independently checks the authenticated Supabase user email and bypasses the monthly quota; the server-side checkout function rejects attempts to purchase a subscription for this account. This exception is tied to the authenticated email returned by Supabase, not a user-editable profile field. Keep access to the owner's email account secure.
 

@@ -433,6 +433,17 @@
     .billing-help{margin:10px 0 0;color:#859087;font-size:9px;line-height:1.5}
     @media(max-width:600px){.billing-heading{flex-direction:column}.billing-plans{grid-template-columns:1fr}}
 
+    .manual-gcash-panel,.manual-gcash-admin{margin-top:16px;padding:16px;border:1px solid #dfe7dd;border-radius:10px;background:#fff}
+    .manual-gcash-panel h3,.manual-gcash-admin h3{margin:0 0 8px;font-family:var(--display);font-size:14px}
+    .manual-gcash-panel p,.manual-gcash-admin p{color:#68776d;font-size:11px;line-height:1.6}
+    .gcash-destination{margin:12px 0;padding:12px;border:1px dashed #9bb49e;border-radius:8px;background:#f4f8f1;font-size:12px;font-weight:700;white-space:pre-line}
+    #manual-gcash-form,#gcash-settings-form{display:grid;gap:8px;max-width:520px}
+    #manual-gcash-form label,#gcash-settings-form label{font-size:10px;font-weight:700;color:#506456}
+    #manual-gcash-form input,#gcash-settings-form input{width:100%;padding:10px;border:1px solid #d8e1d6;border-radius:6px;background:#fff;color:#24392d;font-size:12px}
+    #gcash-submit-message,#gcash-settings-message{font-size:11px;color:#37684c}
+    .gcash-submission{margin-top:10px;padding:11px;border:1px solid #e2e8df;border-radius:8px;font-size:11px}
+    .gcash-admin-card{margin-top:12px;padding:13px;border:1px solid #e2e8df;border-radius:8px;font-size:11px}
+    .gcash-admin-card button{margin:8px 6px 0 0}
     .billing-history{margin-top:14px;padding-top:12px;border-top:1px solid #e7ece5}
     .billing-history h3{margin:0 0 8px;font-family:var(--display);font-size:12px}
     .billing-history table{width:100%;border-collapse:collapse;font-size:10px}
@@ -483,7 +494,7 @@
         <article class="billing-plan pro">
           <h3>Pro Teacher</h3><div class="billing-price">₱299 <small>/ month</small></div>
           <ul><li>500 graded answer sheets each month</li><li>Unlimited subjects and roster entries</li><li>Assessment analytics, progress reports and cloud backups</li></ul>
-          <button class="small-button primary" id="upgrade-pro-button" type="button">Upgrade with GCash</button>
+          <button class="small-button primary" id="upgrade-pro-button" type="button">Pay manually with GCash</button>
         </article>
       </div>
       <div class="billing-usage" id="billing-usage">Sign in to track your monthly grading allowance.</div>
@@ -491,7 +502,31 @@
         <h3>Recent payment history</h3>
         <div class="admin-table-wrap"><table><thead><tr><th>Date</th><th>Reference</th><th>Amount</th><th>Status</th></tr></thead><tbody id="billing-history-rows"><tr><td colspan="4">Loading payment history…</td></tr></tbody></table></div>
       </div>
-      <p class="billing-help">Pro renewals are currently manual: purchase another month before your access expires. Payments are activated only after PayMongo confirms them securely. GCash checkout will be available after the owner configures PayMongo.</p>
+      <div class="manual-gcash-panel" id="manual-gcash-panel">
+        <h3>Pay by GCash · ₱299 for 30 days</h3>
+        <p>Send ₱299 to the GCash account below. Then enter your GCash reference number and upload a screenshot or PDF receipt. Your Pro access starts as soon as the administrator approves your payment.</p>
+        <div class="gcash-destination" id="gcash-destination">GCash payment details are being loaded…</div>
+        <form id="manual-gcash-form">
+          <label for="gcash-reference">GCash reference number</label>
+          <input id="gcash-reference" type="text" maxlength="80" required placeholder="Enter the reference number shown in GCash">
+          <label for="gcash-receipt">Payment receipt (JPG, PNG, WEBP or PDF; max 5 MB)</label>
+          <input id="gcash-receipt" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required>
+          <button class="small-button primary" id="gcash-submit" type="submit">Submit payment for approval</button>
+          <p id="gcash-submit-message" role="status" aria-live="polite"></p>
+        </form>
+        <div id="my-gcash-submissions" aria-live="polite"></div>
+      </div>
+      <div class="manual-gcash-admin" id="manual-gcash-admin" hidden>
+        <h3>Administrator · GCash payment approval</h3>
+        <p>Set the GCash account teachers should pay, then review receipts and approve or reject each submission.</p>
+        <form id="gcash-settings-form">
+          <label for="admin-gcash-number">GCash number</label><input id="admin-gcash-number" type="text" maxlength="32" placeholder="09XXXXXXXXX">
+          <label for="admin-gcash-name">GCash account name</label><input id="admin-gcash-name" type="text" maxlength="100" placeholder="Account holder name">
+          <button class="small-button primary" type="submit">Save GCash payment details</button><span id="gcash-settings-message" role="status"></span>
+        </form>
+        <div id="gcash-admin-submissions"></div>
+      </div>
+      <p class="billing-help">Subscriptions are paid manually and last 30 days. Access is not activated by submitting a receipt; the administrator must verify and approve the payment.</p>
     </section>
 
     <section class="subject-panel" aria-labelledby="subject-heading">
@@ -1844,6 +1879,7 @@
       openSignupButton.hidden = Boolean(user);
       signOutButton.hidden = !user;
       refreshBillingStatus(Boolean(user));
+      initializeManualGcash(session);
     }
 
     function renderBillingStatus(data){
@@ -1860,7 +1896,7 @@
       const daysLeft=billingSnapshot.period_end?Math.ceil((new Date(billingSnapshot.period_end)-new Date())/86400000):null;
       strong.textContent=isOwner?" Complimentary owner access.":(isPro&&billingSnapshot.period_end?(daysLeft<=7?` Pro access expires in ${Math.max(0,daysLeft)} day(s), on ${new Date(billingSnapshot.period_end).toLocaleDateString()}. Renew to keep Pro features.`:` Pro access until ${new Date(billingSnapshot.period_end).toLocaleDateString()}.`):" Upgrade to Pro for 500 answer sheets per month.");
       billingUsage.append(summary,strong);
-      upgradeProButton.textContent=isOwner?"Owner account · No payment required":(isPro?"Renew Pro · ₱299":"Upgrade with GCash · ₱299/month");
+      upgradeProButton.textContent=isOwner?"Owner account · No payment required":(isPro?"Renew Pro · ₱299":"Pay manually · ₱299 for 30 days");
       upgradeProButton.disabled=isOwner||!authClient;
       analyticsSection.hidden=!isPro;
       printReportsButton.disabled=!isPro;
@@ -1903,22 +1939,121 @@
       if(error){console.warn("Billing status is not configured yet.",error);billingUsage.textContent="Billing setup is pending. Run supabase/billing.sql in your Supabase project.";return;}
       renderBillingStatus(data);
     }
+    const manualGcashPanel=document.querySelector("#manual-gcash-panel");
+    const manualGcashForm=document.querySelector("#manual-gcash-form");
+    const gcashDestination=document.querySelector("#gcash-destination");
+    const gcashSubmitMessage=document.querySelector("#gcash-submit-message");
+    const myGcashSubmissions=document.querySelector("#my-gcash-submissions");
+    const manualGcashAdmin=document.querySelector("#manual-gcash-admin");
+    const gcashAdminSubmissions=document.querySelector("#gcash-admin-submissions");
+    const gcashSettingsForm=document.querySelector("#gcash-settings-form");
+    const gcashSettingsMessage=document.querySelector("#gcash-settings-message");
+    let manualGcashIsAdmin=false;
+    async function loadManualGcashSettings(){
+      if(!authClient)return;
+      const {data,error}=await authClient.rpc("get_manual_gcash_settings");
+      if(error){gcashDestination.textContent="Payment instructions are not available yet. Please contact the administrator.";return;}
+      gcashDestination.textContent=data?.gcash_number
+        ? "GCash number: "+data.gcash_number+"\\nAccount name: "+(data.gcash_account_name||"Not specified")+"\\nAmount: ₱299\\nSubscription: 30 days"
+        : "The administrator has not entered the GCash payment number yet.";
+      const numberField=document.querySelector("#admin-gcash-number");
+      const nameField=document.querySelector("#admin-gcash-name");
+      if(manualGcashIsAdmin&&numberField){numberField.value=data?.gcash_number||"";nameField.value=data?.gcash_account_name||"";}
+    }
+    async function loadMyManualGcashPayments(){
+      if(!authClient||!myGcashSubmissions)return;
+      const {data,error}=await authClient.rpc("get_my_manual_gcash_payments");
+      myGcashSubmissions.replaceChildren();
+      if(error)return;
+      if(!data?.length)return;
+      const heading=document.createElement("h4");heading.textContent="Your GCash submissions";myGcashSubmissions.append(heading);
+      data.forEach(p=>{
+        const card=document.createElement("div");card.className="gcash-submission";
+        card.textContent=new Date(p.created_at).toLocaleString()+" · Ref: "+p.reference_number+" · "+String(p.status).toUpperCase()+(p.admin_note?" · Admin note: "+p.admin_note:"");
+        myGcashSubmissions.append(card);
+      });
+    }
+    async function loadAdminManualGcashPayments(){
+      if(!manualGcashIsAdmin||!authClient||!gcashAdminSubmissions)return;
+      const {data,error}=await authClient.rpc("admin_list_manual_gcash_payments");
+      gcashAdminSubmissions.replaceChildren();
+      if(error){gcashAdminSubmissions.textContent="Unable to load payment submissions: "+error.message;return;}
+      if(!data?.length){gcashAdminSubmissions.textContent="No teacher payment submissions yet.";return;}
+      data.forEach(p=>{
+        const card=document.createElement("article");card.className="gcash-admin-card";
+        const title=document.createElement("strong");title.textContent=p.email+" · ₱"+(Number(p.amount)/100)+" · "+p.status.toUpperCase();
+        const details=document.createElement("p");details.textContent="Submitted: "+new Date(p.created_at).toLocaleString()+" | GCash reference: "+p.reference_number;
+        const receipt=document.createElement("button");receipt.type="button";receipt.className="small-button";receipt.textContent="View payment receipt";
+        receipt.addEventListener("click",async()=>{
+          const {data:link,error}=await authClient.storage.from("gcash-receipts").createSignedUrl(p.receipt_path,600);
+          if(error){showNotice("Could not open receipt: "+error.message);return;}
+          window.open(link.signedUrl,"_blank","noopener");
+        });
+        card.append(title,details,receipt);
+        if(p.status==="pending"){
+          const approve=document.createElement("button");approve.type="button";approve.className="small-button primary";approve.textContent="Approve · Activate 30 days";
+          approve.addEventListener("click",()=>reviewManualGcashPayment(p.id,"approved"));
+          const reject=document.createElement("button");reject.type="button";reject.className="small-button";reject.textContent="Reject";
+          reject.addEventListener("click",()=>reviewManualGcashPayment(p.id,"rejected"));
+          card.append(approve,reject);
+        }
+        gcashAdminSubmissions.append(card);
+      });
+    }
+    async function reviewManualGcashPayment(id,decision){
+      const note=decision==="rejected"?window.prompt("Optional reason for rejecting this payment:"):"";
+      if(decision==="rejected"&&note===null)return;
+      const {error}=await authClient.rpc("admin_review_manual_gcash_payment",{p_payment_id:id,p_decision:decision,p_admin_note:note||""});
+      if(error){showNotice("Payment review failed: "+error.message);return;}
+      showNotice(decision==="approved"?"Payment approved. Teacher Pro access is now active for 30 days with 500 grading credits.":"Payment rejected.");
+      await loadAdminManualGcashPayments();await refreshBillingStatus(true);
+    }
+    manualGcashForm.addEventListener("submit",async(event)=>{
+      event.preventDefault();
+      const {data:sessionData}=await authClient.auth.getSession();
+      if(!sessionData.session){showNotice("Please sign in before submitting payment.");return;}
+      const file=document.querySelector("#gcash-receipt").files[0];
+      const reference=document.querySelector("#gcash-reference").value.trim();
+      if(!file||file.size>5*1024*1024){gcashSubmitMessage.textContent="Choose a receipt file no larger than 5 MB.";return;}
+      const allowed=["image/jpeg","image/png","image/webp","application/pdf"];
+      if(!allowed.includes(file.type)){gcashSubmitMessage.textContent="Upload a JPG, PNG, WEBP or PDF receipt.";return;}
+      const submit=document.querySelector("#gcash-submit");submit.disabled=true;gcashSubmitMessage.textContent="Uploading receipt…";
+      try{
+        const path=sessionData.session.user.id+"/"+crypto.randomUUID()+"."+({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp","application/pdf":"pdf"}[file.type]);
+        const {error:uploadError}=await authClient.storage.from("gcash-receipts").upload(path,file,{contentType:file.type,upsert:false});
+        if(uploadError)throw uploadError;
+        const {error}=await authClient.rpc("submit_manual_gcash_payment",{p_reference_number:reference,p_receipt_path:path});
+        if(error)throw error;
+        manualGcashForm.reset();gcashSubmitMessage.textContent="Payment submitted. Your access will activate after administrator approval.";
+        await loadMyManualGcashPayments();
+      }catch(error){console.error("GCash submission failed",error);gcashSubmitMessage.textContent=error.message||"Could not submit payment. Please try again.";}
+      finally{submit.disabled=false;}
+    });
+    gcashSettingsForm.addEventListener("submit",async(event)=>{
+      event.preventDefault();
+      const {error}=await authClient.rpc("save_manual_gcash_settings",{
+        p_gcash_number:document.querySelector("#admin-gcash-number").value.trim(),
+        p_gcash_account_name:document.querySelector("#admin-gcash-name").value.trim()
+      });
+      gcashSettingsMessage.textContent=error?"Could not save: "+error.message:"GCash details saved.";
+      if(!error)await loadManualGcashSettings();
+    });
+    async function initializeManualGcash(session){
+      const email=String(session?.user?.email||"").toLowerCase();
+      manualGcashIsAdmin=email==="sereguillakimberly98@gmail.com";
+      manualGcashAdmin.hidden=!manualGcashIsAdmin;
+      manualGcashPanel.hidden=!session?.user||email==="sereguillakimberly98@gmail.com"||email==="sereguillak@gmail.com";
+      if(!session?.user)return;
+      await loadManualGcashSettings();
+      if(manualGcashPanel.hidden===false)await loadMyManualGcashPayments();
+      if(manualGcashIsAdmin)await loadAdminManualGcashPayments();
+    }
     upgradeProButton.addEventListener("click",async()=>{
       if(!authClient){showNotice("The account service is unavailable. Please refresh and sign in.");return;}
       const {data:sessionData}=await authClient.auth.getSession();
-      if(!sessionData.session){showNotice("Please sign in or create a teacher account before upgrading.");openSignupButton.click();return;}
-      upgradeProButton.disabled=true;upgradeProButton.textContent="Opening secure checkout…";
-      try{
-        const {data,error}=await authClient.functions.invoke("create-checkout-session");
-        if(error)throw error;
-        if(!data||!data.checkout_url)throw new Error(data?.error||"Checkout could not be started.");
-        window.location.assign(data.checkout_url);
-      }catch(error){
-        console.error("Unable to start PayMongo checkout.",error);
-        showNotice(error.message||"Payment setup is not ready. The owner must configure PayMongo first.");
-        upgradeProButton.disabled=false;
-        upgradeProButton.textContent="Upgrade with GCash · ₱299/month";
-      }
+      if(!sessionData.session){showNotice("Please sign in or create a teacher account before submitting payment.");openSignupButton.click();return;}
+      manualGcashPanel.scrollIntoView({behavior:"smooth",block:"center"});
+      document.querySelector("#gcash-reference").focus();
     });
     const paymentReturn=new URLSearchParams(window.location.search).get("payment");
     if(paymentReturn==="return"){
@@ -2211,6 +2346,7 @@
       authClient.auth.onAuthStateChange((event, session) => {
         updateAuthControls(session);
         handleCloudSession(session);
+        initializeManualGcash(session);
         if (event === "PASSWORD_RECOVERY") {
           signupDialog.hidden = false;
           setAuthMode("reset");
@@ -2226,6 +2362,7 @@
         }
         updateAuthControls(data.session);
         handleCloudSession(data.session);
+        initializeManualGcash(data.session);
       }).catch((error) => {
         console.error("Unable to connect to the Supabase authentication service.", error);
         showNotice(getAuthErrorMessage(error));

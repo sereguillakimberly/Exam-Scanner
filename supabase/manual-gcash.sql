@@ -11,6 +11,9 @@ create table if not exists public.exam_scanner_manual_payments (
   reviewed_at timestamptz,
   created_at timestamptz not null default now()
 );
+alter table public.exam_scanner_manual_payments alter column amount set default 10000;
+alter table public.exam_scanner_manual_payments drop constraint if exists exam_scanner_manual_payments_amount_check;
+alter table public.exam_scanner_manual_payments add constraint exam_scanner_manual_payments_amount_check check (amount in (29900,10000));
 create unique index if not exists exam_scanner_manual_payments_reference_unique on public.exam_scanner_manual_payments (lower(reference_number));
 create index if not exists exam_scanner_manual_payments_user_created on public.exam_scanner_manual_payments (user_id, created_at desc);
 alter table public.exam_scanner_manual_payments enable row level security;

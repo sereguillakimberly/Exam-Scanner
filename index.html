@@ -1935,12 +1935,12 @@
       billingStatus.textContent=isOwner?"Owner · Lifetime Access":(isPro?"Pro Teacher · Active":"Starter · Free");
       billingUsage.innerHTML="";
       const summary=document.createElement("span");
-      summary.textContent=isOwner?"Owner account: unlimited grading, all Pro features, and no subscription required.":`This month: ${used} of ${limit} answer sheets graded.`;
+      summary.textContent=isOwner?"Owner account: unlimited grading and all Pro features. You may also submit a GCash subscription payment.":`This month: ${used} of ${limit} answer sheets graded.`;
       const strong=document.createElement("strong");
       const daysLeft=billingSnapshot.period_end?Math.ceil((new Date(billingSnapshot.period_end)-new Date())/86400000):null;
       strong.textContent=isOwner?" Complimentary owner access.":(isPro&&billingSnapshot.period_end?(daysLeft<=7?` Pro access expires in ${Math.max(0,daysLeft)} day(s), on ${new Date(billingSnapshot.period_end).toLocaleDateString()}. Renew to keep Pro features.`:` Pro access until ${new Date(billingSnapshot.period_end).toLocaleDateString()}.`):" Upgrade to Pro for 500 answer sheets per month.");
       billingUsage.append(summary,strong);
-      upgradeProButton.textContent=isPro?"Renew Pro · ₱100 / 3 months":"Pay manually with GCash · ₱100 / 3 months";
+      upgradeProButton.textContent=isOwner?"Pay manually with GCash · ₱100 / 3 months":(isPro?"Renew Pro · ₱100 / 3 months":"Pay manually with GCash · ₱100 / 3 months");
       upgradeProButton.disabled=!authClient;
       analyticsSection.hidden=!isPro;
       printReportsButton.disabled=!isPro;

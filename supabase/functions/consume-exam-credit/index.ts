@@ -1,4 +1,4 @@
-// Authenticated endpoint: atomically consumes monthly allowance, then prepaid wallet credits.
+// Authenticated endpoint: consumes monthly allowance or prepaid credits atomically.
 const cors = {
   "Access-Control-Allow-Origin": "https://sereguillakimberly.github.io",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
@@ -22,10 +22,12 @@ Deno.serve(async (req) => {
   if (["sereguillakimberly98@gmail.com", "sereguillak@gmail.com"].includes(email)) {
     return json({ allowed: true, is_owner: true, plan: "pro", used: 0, limit: null, period_end: null, billing_source: "owner" });
   }
+  let body: { prefer_prepaid?: boolean } = {};
+  try { body = await req.json(); } catch { body = {}; }
   const rpc = await fetch(`${supabaseUrl}/rest/v1/rpc/consume_exam_scanner_credit`, {
     method: "POST",
     headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ p_user_id: user.id }),
+    body: JSON.stringify({ p_user_id: user.id, p_prefer_prepaid: body.prefer_prepaid === true }),
   });
   const result = await rpc.json();
   if (!rpc.ok) return json({ error: "Could not verify your plan allowance. Please try again." }, 500);

@@ -567,6 +567,82 @@
       .small-button, .button, .signup-trigger, .workspace-quicknav a { transition: none !important; }
     }
 
+  
+    /* Mobile compatibility pass: touch targets, compact navigation, and overflow safety */
+    @media (max-width: 760px) {
+      html, body { width: 100%; max-width: 100%; overflow-x: clip; }
+      .scanner-header { position: relative; top: auto; }
+      .scanner-nav { display: flex; width: calc(100% - 28px); min-height: 0; align-items: center; justify-content: flex-start; gap: 8px; padding: 10px 0; }
+      .scanner-brand { flex: 1 1 auto; min-width: 0; gap: 8px; }
+      .scanner-brand span { white-space: nowrap; }
+      .local-note { display: none; }
+      .auth-user { flex: 0 1 auto; max-width: min(36vw, 150px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      #install-app, #open-signup, #sign-out { flex: 0 0 auto; min-height: 42px; padding: 0 11px; font-size: 11px; }
+      .cloud-controls { flex: 1 0 100%; min-width: 0; margin: 0; }
+      #cloud-status { flex: 1 1 100%; max-width: none; }
+      .workspace-quicknav { position: sticky; top: 0; z-index: 25; }
+      .scanner-main { min-width: 0; }
+      .page-intro h1 { overflow-wrap: anywhere; }
+      .billing-panel, .subject-panel, .student-panel, .panel, .history-section { min-width: 0; }
+      .billing-plans, .analytics-grid, .workspace-grid, .exam-picker { min-width: 0; }
+      .billing-plan, .analytics-card, .exam-option { min-width: 0; }
+      .billing-plan ul { padding-left: 18px; }
+      .billing-plan .small-button, .billing-plan button { width: 100%; }
+      .prepaid-wallet input:not([type="checkbox"]), .manual-gcash-panel input, .manual-gcash-panel select,
+      .prepaid-topup-form input, .prepaid-topup-form button { max-width: 100%; }
+      .subject-form, .student-form { width: 100%; }
+      .student-tools { width: 100%; gap: 8px; }
+      .student-tools > * { flex: 1 1 auto; }
+      .student-tools button, .student-tools label { text-align: center; }
+      .upload-actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; gap: 8px; }
+      .upload-actions button { min-width: 0; min-height: 48px; }
+      .upload-box { width: 100%; min-width: 0; padding: 18px 12px; }
+      .preview-wrap, #sheet-preview { max-width: 100%; }
+      .setup-row { width: 100%; }
+      .answer-grid, .response-list { min-width: 0; }
+      .answer-grid button, .response-list button { min-height: 42px; }
+      .panel-heading { flex-wrap: wrap; gap: 8px; }
+      .panel-heading > * { min-width: 0; }
+      .panel-body { min-width: 0; }
+      .analytics-grid { padding: 12px; }
+      .analytics-card { overflow-wrap: anywhere; }
+      .assistant-heading { align-items: flex-start; flex-wrap: wrap; gap: 8px; }
+      .history-tools { width: 100%; }
+      .history-tools button { flex: 1 1 auto; min-height: 42px; }
+      .history-list { min-width: 0; }
+      .history-item { min-width: 0; }
+      .admin-overview { min-width: 0; max-width: 100%; }
+      .admin-stat-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .admin-teacher-table-wrap, .analytics-table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      .admin-teacher-table, .analytics-table { min-width: 680px; }
+      .cloud-backup-panel { align-items: stretch; }
+      .cloud-backup-panel select { width: 100%; max-width: none; }
+      button, .small-button, .signup-trigger, .text-button, input[type="file"] + label { touch-action: manipulation; }
+    }
+    @media (max-width: 420px) {
+      .scanner-nav { width: calc(100% - 22px); gap: 6px; }
+      .scanner-brand { font-size: 12px; }
+      .header-school-logo { width: 34px; height: 34px; }
+      #install-app, #open-signup, #sign-out { min-height: 40px; padding: 0 8px; font-size: 10px; }
+      .scanner-main { width: calc(100% - 22px); }
+      .page-intro { padding: 19px 16px; }
+      .page-intro h1 { font-size: clamp(27px, 8vw, 34px); }
+      .workspace-quicknav a { font-size: 9px; }
+      .subject-panel, .student-panel, .panel, .billing-panel { padding: 13px; }
+      .billing-plan { padding: 14px; }
+      .upload-actions { grid-template-columns: 1fr; }
+      .history-tools { display: grid; grid-template-columns: 1fr 1fr; }
+      .history-tools button { width: 100%; }
+      .admin-stat strong { font-size: 18px; }
+      .camera-card, .signup-card { width: calc(100vw - 24px); max-width: calc(100vw - 24px); padding: 16px; }
+    }
+    @media (max-width: 350px) {
+      .scanner-brand span { display: none; }
+      .workspace-quicknav a { padding-inline: 1px; }
+      .auth-user { display: none; }
+      .history-tools { grid-template-columns: 1fr; }
+    }
+
   </style>
 </head>
 <body>

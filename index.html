@@ -4,6 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f6f1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Exam Scanner">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/exam-scanner.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/exam-scanner.svg">
   <meta name="description" content="Print a scanner-ready bubble answer sheet, scan student responses in your browser, and grade classroom exams automatically.">
   <title>ExamScanner — Multiple-choice Exam Scanner</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -207,6 +213,8 @@
     .scanner-brand-mark { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: #286044; color: white; font-size: 17px; }
     .header-school-logo { width: 46px; height: 46px; flex: 0 0 auto; object-fit: contain; }
     .local-note { display: flex; align-items: center; gap: 8px; color: #607066; font-size: 11px; }
+    #install-app { white-space: nowrap; }
+    @media (max-width: 680px) { .scanner-nav { flex-wrap: wrap; gap: 9px; padding-block: 10px; } .scanner-brand { margin-right: auto; } .local-note { order: 5; width: 100%; } #install-app { min-height: 36px; } }
     .local-dot { width: 8px; height: 8px; border-radius: 50%; background: #4a9b69; }
     .scanner-main { width: min(1200px, calc(100% - 48px)); margin: auto; padding: 45px 0 56px; }
     .page-intro { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 26px; }
@@ -480,6 +488,7 @@
         <span>Exam Scanner</span>
       </a>
       <span class="local-note">Scans stay on this device</span>
+      <button class="small-button" id="install-app" type="button">Install app</button>
       <span class="auth-user" id="auth-user" hidden></span>
       <div class="cloud-controls" id="cloud-controls" hidden>
         <span id="cloud-status" role="status">Cloud sync is not connected</span>
@@ -2492,6 +2501,53 @@
     renderKey();
     renderHistory();
     renderAnalytics();
+  </script>
+  <script>
+    (() => {
+      const installButton = document.querySelector("#install-app");
+      if (!installButton) return;
+      let installPrompt = null;
+      const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      const updateInstallButton = () => {
+        installButton.hidden = isStandalone();
+        installButton.textContent = "Install app";
+      };
+      window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        installPrompt = event;
+        updateInstallButton();
+      });
+      window.addEventListener("appinstalled", () => {
+        installPrompt = null;
+        updateInstallButton();
+      });
+      installButton.addEventListener("click", async () => {
+        if (isStandalone()) {
+          installButton.hidden = true;
+          return;
+        }
+        if (installPrompt) {
+          installPrompt.prompt();
+          await installPrompt.userChoice;
+          installPrompt = null;
+          return;
+        }
+        const isAppleMobile = /iphone|ipad|ipod/i.test(navigator.userAgent);
+        const message = isAppleMobile
+          ? "To install Exam Scanner on this device: tap Share in Safari, then choose Add to Home Screen."
+          : "To install Exam Scanner: open your browser menu and choose Install app, Install page, or Add to Home screen. In Chrome or Edge, you may also see an install icon in the address bar.";
+        if (typeof window.showNotice === "function") window.showNotice(message);
+        else window.alert(message);
+      });
+      updateInstallButton();
+      window.matchMedia("(display-mode: standalone)").addEventListener?.("change", updateInstallButton);
+      if ("serviceWorker" in navigator && window.location.protocol === "https:") {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./service-worker.js", { scope: "./" })
+            .catch((error) => console.warn("Exam Scanner offline app shell could not be registered.", error));
+        });
+      }
+    })();
   </script>
 </body>
 </html>

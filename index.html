@@ -527,6 +527,14 @@
           <span class="exam-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h16v16H4zM8 3v4m8-4v4M4 10h16"/><path d="m8 15 2 2 5-5"/></svg></span>
           <span><strong>Term Exam</strong><small>Multiple choice</small></span><span class="checkmark" aria-hidden="true">✓</span>
         </button>
+        <button class="exam-option" type="button" data-exam="summative-test-1" aria-pressed="false">
+          <span class="exam-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h16v16H4zM8 3v4m8-4v4M4 10h16"/><path d="m8 15 2 2 5-5"/></svg></span>
+          <span><strong>Summative Test 1</strong><small>Multiple choice</small></span><span class="checkmark" aria-hidden="true">✓</span>
+        </button>
+        <button class="exam-option" type="button" data-exam="summative-test-2" aria-pressed="false">
+          <span class="exam-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h16v16H4zM8 3v4m8-4v4M4 10h16"/><path d="m8 15 2 2 5-5"/></svg></span>
+          <span><strong>Summative Test 2</strong><small>Multiple choice</small></span><span class="checkmark" aria-hidden="true">✓</span>
+        </button>
       </div>
     </section>
 
@@ -686,7 +694,9 @@
         })
       : null;
     const examNames = {
-      "term-exam": "Term Exam"
+      "term-exam": "Term Exam",
+      "summative-test-1": "Summative Test 1",
+      "summative-test-2": "Summative Test 2"
     };
     const examButtons = Array.from(document.querySelectorAll(".exam-option"));
     const questionCount = document.querySelector("#question-count");

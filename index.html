@@ -1804,10 +1804,12 @@
         return;
       }
       if(!credit.allowed){
-        showNotice(`You have used ${credit.used} of ${credit.limit} answer sheets this month. Upgrade to Pro for 500 monthly answer sheets.`);
+        showNotice(credit.prepaid_required?"Your monthly allowance is used and your prepaid balance is empty. Top up at ₱1 per answer sheet to continue.":`You have used ${credit.used} of ${credit.limit} answer sheets this month. Upgrade to Pro or use prepaid scanning at ₱1 per sheet.`);
+        if(credit.prepaid_required){prepaidPanel.scrollIntoView({behavior:"smooth",block:"center"});document.querySelector("#prepaid-amount").focus();}
         updateGradeState();
         return;
       }
+      if(credit.billing_source==="prepaid"){prepaidWalletBalance=Number(credit.wallet_balance)||0;prepaidBalance.textContent=prepaidWalletBalance.toLocaleString()+" sheets";}
       renderBillingStatus({is_owner:Boolean(credit.is_owner),plan:credit.plan,status:"active",monthly_graded_count:credit.used,period_end:credit.period_end});
       const score = responses.reduce((total, response, index) => total + (response === keys[index] ? 1 : 0), 0);
       const wrongAnswers = responses.reduce((wrong, response, index) => {

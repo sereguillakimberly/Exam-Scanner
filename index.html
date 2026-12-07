@@ -305,7 +305,7 @@
     .history-wrong summary { color: #477153; cursor: pointer; font-weight: 700; }
     .history-wrong-unavailable { margin: 7px 0 0; }
 
-    .analytics-section{margin-top:22px}.analytics-intro{padding:16px 20px 0;color:#718076;font-size:10px;line-height:1.6}.analytics-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:16px 20px 20px}.analytics-card{min-width:0;padding:14px;border:1px solid #e5ebe3;border-radius:8px;background:#fbfcfa}.analytics-card h3{margin:0 0 12px;font-family:var(--display);font-size:11px}.analytics-stat{color:#36714a;font-family:var(--display);font-size:25px;font-weight:800}.analytics-muted{margin-top:4px;color:#849087;font-size:9px;line-height:1.5}.analytics-bar{height:6px;overflow:hidden;margin-top:5px;border-radius:10px;background:#e9eee7}.analytics-bar span{display:block;height:100%;border-radius:inherit;background:#6d9a73}.analytics-table-wrap{overflow-x:auto}.analytics-table{width:100%;border-collapse:collapse;font-size:9px}.analytics-table th,.analytics-table td{padding:8px 6px;border-bottom:1px solid #edf0eb;text-align:left;white-space:nowrap}.analytics-table th{color:#7c897f}.insight-box{padding:12px;border-radius:7px;background:#f0f5ed;color:#526a57;font-size:10px;line-height:1.65}.insight-box p{margin:0 0 8px}.remedial-list{margin:10px 0 0;padding-left:17px;color:#637469;font-size:9px;line-height:1.7}.analytics-list{display:grid;gap:9px;margin:0;padding:0;list-style:none}.analytics-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;color:#53665a;font-size:9px}@media(max-width:760px){.analytics-grid{grid-template-columns:1fr}}@media(max-width:680px){.analytics-intro{padding-inline:14px}.analytics-grid{padding:14px}.history-heading{align-items:flex-start;flex-direction:column}.history-tools{flex-wrap:wrap}.history-item{grid-template-columns:minmax(0,1fr) auto}.history-date{grid-column:1}}
+    .analytics-section{margin-top:22px}.assistant-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.assistant-heading h3{margin:0}.assistant-heading .text-button{padding:6px 8px;font-size:9px}.item-analysis-table{width:100%;border-collapse:collapse;font-size:9px}.item-analysis-table th,.item-analysis-table td{padding:7px 5px;border-bottom:1px solid #edf0eb;text-align:right;white-space:nowrap}.item-analysis-table th:first-child,.item-analysis-table td:first-child{text-align:left}.item-analysis-table th{color:#7c897f}.item-analysis-table tr.is-challenging td:last-child{color:#a34c36;font-weight:700}.item-analysis-note{margin-top:8px;color:#849087;font-size:9px;line-height:1.5}.assistant-heading button:disabled{opacity:.45;cursor:not-allowed}.analytics-intro{padding:16px 20px 0;color:#718076;font-size:10px;line-height:1.6}.analytics-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:16px 20px 20px}.analytics-card{min-width:0;padding:14px;border:1px solid #e5ebe3;border-radius:8px;background:#fbfcfa}.analytics-card h3{margin:0 0 12px;font-family:var(--display);font-size:11px}.analytics-stat{color:#36714a;font-family:var(--display);font-size:25px;font-weight:800}.analytics-muted{margin-top:4px;color:#849087;font-size:9px;line-height:1.5}.analytics-bar{height:6px;overflow:hidden;margin-top:5px;border-radius:10px;background:#e9eee7}.analytics-bar span{display:block;height:100%;border-radius:inherit;background:#6d9a73}.analytics-table-wrap{overflow-x:auto}.analytics-table{width:100%;border-collapse:collapse;font-size:9px}.analytics-table th,.analytics-table td{padding:8px 6px;border-bottom:1px solid #edf0eb;text-align:left;white-space:nowrap}.analytics-table th{color:#7c897f}.insight-box{padding:12px;border-radius:7px;background:#f0f5ed;color:#526a57;font-size:10px;line-height:1.65}.insight-box p{margin:0 0 8px}.remedial-list{margin:10px 0 0;padding-left:17px;color:#637469;font-size:9px;line-height:1.7}.analytics-list{display:grid;gap:9px;margin:0;padding:0;list-style:none}.analytics-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;color:#53665a;font-size:9px}@media(max-width:760px){.analytics-grid{grid-template-columns:1fr}}@media(max-width:680px){.analytics-intro{padding-inline:14px}.analytics-grid{padding:14px}.history-heading{align-items:flex-start;flex-direction:column}.history-tools{flex-wrap:wrap}.history-item{grid-template-columns:minmax(0,1fr) auto}.history-date{grid-column:1}}
 
     .history-section { margin-top: 22px; }
     .history-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid #edf0eb; }
@@ -601,7 +601,7 @@
       </article>
     </section>
 
-    <section class="panel analytics-section" aria-labelledby="analytics-title"><div class="history-heading"><h2 id="analytics-title">Intelligent assessment <span id="analytics-scope">All subjects</span></h2><button class="text-button" id="refresh-analytics" type="button">Refresh analysis</button></div><p class="analytics-intro">Question-level patterns, student progress, and practical follow-up suggestions based on saved graded records.</p><div class="analytics-grid"><article class="analytics-card"><h3>Class performance</h3><div class="analytics-stat" id="analytics-average">—</div><div class="analytics-muted" id="analytics-average-note">No graded results yet</div></article><article class="analytics-card"><h3>Item analysis · most missed</h3><div id="item-analysis"><p class="analytics-muted">Grade assessments to see question patterns.</p></div></article><article class="analytics-card"><h3>Assessment assistant</h3><div class="insight-box" id="assessment-insights"><p>Insights will appear after assessments are graded.</p></div><ol class="remedial-list" id="remedial-suggestions"></ol></article><article class="analytics-card" style="grid-column:1/-1"><h3>Student progress tracking</h3><div class="analytics-table-wrap" id="student-progress"><p class="analytics-muted">Student progress will appear after assessments are graded.</p></div></article></div></section>
+    <section class="panel analytics-section" aria-labelledby="analytics-title"><div class="history-heading"><h2 id="analytics-title">Intelligent assessment <span id="analytics-scope">All subjects</span></h2><button class="text-button" id="refresh-analytics" type="button">Refresh analysis</button></div><p class="analytics-intro">Question-level patterns, student progress, and practical follow-up suggestions based on saved graded records.</p><div class="analytics-grid"><article class="analytics-card"><h3>Class performance</h3><div class="analytics-stat" id="analytics-average">—</div><div class="analytics-muted" id="analytics-average-note">No graded results yet</div></article><article class="analytics-card"><h3>Item analysis · most missed</h3><div id="item-analysis"><p class="analytics-muted">Grade assessments to see question patterns.</p></div></article><article class="analytics-card"><div class="assistant-heading"><h3>Assessment assistant</h3><button class="text-button" id="generate-assessment-assistant" type="button" disabled>Generate recommendations</button></div><div class="insight-box" id="assessment-insights"><p>Grade assessments, then generate evidence-based teaching recommendations.</p></div><ol class="remedial-list" id="remedial-suggestions"></ol></article><article class="analytics-card" style="grid-column:1/-1"><h3>Student progress tracking</h3><div class="analytics-table-wrap" id="student-progress"><p class="analytics-muted">Student progress will appear after assessments are graded.</p></div></article></div></section>
     <section class="panel history-section" aria-labelledby="history-title">
       <div class="history-heading">
         <h2 id="history-title">Recent results <span id="history-count">(0)</span></h2>
@@ -1403,25 +1403,123 @@
     }
 
 
+    function buildItemAnalysis(rows){
+      const eligible=rows.filter(r=>Array.isArray(r.wrongAnswers)&&Number.isFinite(Number(r.total))&&Number(r.total)>0);
+      if(!eligible.length)return [];
+      const maxQuestion=Math.max(...eligible.map(r=>Math.floor(Number(r.total))));
+      const stats=[];
+      for(let question=1;question<=maxQuestion;question++){
+        const attempts=eligible.filter(r=>Number(r.total)>=question);
+        if(!attempts.length)continue;
+        let incorrect=0,blank=0;
+        attempts.forEach(result=>{
+          const miss=result.wrongAnswers.find(answer=>answer&&Number(answer.question)===question);
+          if(miss){incorrect++;if(!miss.studentAnswer||miss.studentAnswer==="—")blank++;}
+        });
+        const correct=attempts.length-incorrect;
+        stats.push({question,attempts:attempts.length,correct,incorrect,blank,accuracy:Math.round(correct/attempts.length*100)});
+      }
+      return stats;
+    }
+
+    function renderItemAnalysis(stats,container,legacyCount){
+      container.innerHTML="";
+      if(!stats.length){
+        const p=document.createElement("p");p.className="analytics-muted";
+        p.textContent=legacyCount?"Question-level details are unavailable for older records. New graded results include item-level responses.":"Grade assessments to see the full question-by-question analysis.";
+        container.appendChild(p);return;
+      }
+      const table=document.createElement("table");table.className="item-analysis-table";
+      table.innerHTML="<thead><tr><th>Item</th><th>Correct</th><th>Incorrect</th><th>Blank</th><th>Accuracy</th></tr></thead>";
+      const body=document.createElement("tbody");
+      stats.forEach(item=>{
+        const tr=document.createElement("tr");
+        if(item.accuracy<40)tr.className="is-challenging";
+        [ "Q"+item.question,item.correct,item.incorrect,item.blank,item.accuracy+"%" ].forEach(value=>{
+          const td=document.createElement("td");td.textContent=String(value);tr.appendChild(td);
+        });
+        body.appendChild(tr);
+      });
+      table.appendChild(body);container.appendChild(table);
+      const note=document.createElement("p");note.className="item-analysis-note";
+      note.textContent="Accuracy = correct responses ÷ recorded attempts. Older records without question-level response data are excluded.";
+      container.appendChild(note);
+    }
+
+    function generateAssessmentAssistant(rows,stats){
+      const ins=document.querySelector("#assessment-insights"),tips=document.querySelector("#remedial-suggestions");
+      ins.innerHTML="";tips.innerHTML="";
+      if(!rows.length){
+        const p=document.createElement("p");p.textContent="No graded assessment records are available for this subject yet.";ins.appendChild(p);return;
+      }
+      const mean=rows.reduce((sum,r)=>sum+Number(r.percent),0)/rows.length;
+      const below=rows.filter(r=>Number(r.percent)<75).length;
+      const paragraphs=[
+        mean>=85?"Class performance is strong overall. Extend learning through application, explanation, and higher-order questions.":mean>=75?"Class performance is developing. Reinforce the least-mastered skills before moving to more complex tasks.":"Class performance indicates a need for targeted reteaching and a short formative reassessment.",
+        Math.round(mean)+"% average across "+rows.length+" graded assessment record"+(rows.length===1?"":"s")+". "+below+" record"+(below===1?" is":"s are")+" below 75%."
+      ];
+      const weakest=stats.slice().sort((a,b)=>a.accuracy-b.accuracy).slice(0,3);
+      if(weakest.length){
+        const item=weakest[0];
+        paragraphs.push("Lowest-performing item: Question "+item.question+" ("+item.accuracy+"% accuracy; "+item.incorrect+" incorrect of "+item.attempts+" attempts).");
+      }else{
+        paragraphs.push("Question-level response data is not available yet. Grade a new assessment to build item-level insights.");
+      }
+      paragraphs.forEach(text=>{
+        const p=document.createElement("p");p.textContent=text;ins.appendChild(p);
+      });
+      const advice=[];
+      weakest.filter(item=>item.accuracy<75).forEach(item=>{
+        advice.push("Reteach the learning competency measured by Question "+item.question+". Use a worked example, guided practice, then a 3–5 item check for understanding.");
+        if(item.blank)advice.push("Review the directions and response process for Question "+item.question+"; "+item.blank+" response"+(item.blank===1?" was":"s were")+" left blank.");
+      });
+      if(below)advice.push("Review the students below 75% individually, group learners by similar needs, and provide a short follow-up reassessment.");
+      if(!advice.length)advice.push("Maintain the current pace, provide enrichment tasks, and monitor the next assessment for changes in item accuracy.");
+      advice.forEach(text=>{const li=document.createElement("li");li.textContent=text;tips.appendChild(li);});
+    }
+
     function renderAnalytics(){
-      const rows=results.filter(r=>r&&(!activeSubject||r.subject===activeSubject)&&Number.isFinite(Number(r.percent))&&Number(r.total)>0);
+      const rows=results.filter(r=>r&&(!activeSubject||r.subject===activeSubject)&&Number.isFinite(Number(r.percent))&&Number.isFinite(Number(r.total))&&Number(r.total)>0);
       document.querySelector("#analytics-scope").textContent=activeSubject||"All subjects";
-      const avg=document.querySelector("#analytics-average"),note=document.querySelector("#analytics-average-note"),items=document.querySelector("#item-analysis"),ins=document.querySelector("#assessment-insights"),tips=document.querySelector("#remedial-suggestions"),progress=document.querySelector("#student-progress");
-      if(!rows.length){avg.textContent="—";note.textContent="No graded results for this subject yet";items.innerHTML='<p class="analytics-muted">Grade assessments to see question patterns.</p>';ins.innerHTML="<p>There are not enough results to generate guidance yet.</p>";tips.innerHTML="";progress.innerHTML='<p class="analytics-muted">Student progress will appear after assessments are graded.</p>';return;}
-      const mean=rows.reduce((n,r)=>n+Number(r.percent),0)/rows.length;avg.textContent=Math.round(mean)+"%";note.textContent=rows.length+" assessment records";
-      const qs=new Map();rows.forEach(r=>{if(!Array.isArray(r.wrongAnswers))return;r.wrongAnswers.forEach(w=>{const q=Number(w.question);if(!Number.isInteger(q)||q<1)return;const x=qs.get(q)||{miss:0,blank:0,attempts:0};x.miss++;if(!w.studentAnswer||w.studentAnswer==="—")x.blank++;qs.set(q,x);});});
-      qs.forEach((x,q)=>x.attempts=rows.filter(r=>Number(r.total)>=q&&Array.isArray(r.wrongAnswers)).length);
-      const hard=[...qs.entries()].filter(([,x])=>x.attempts).sort((a,b)=>b[1].miss/b[1].attempts-a[1].miss/a[1].attempts).slice(0,5);items.innerHTML="";
-      if(!hard.length)items.innerHTML='<p class="analytics-muted">Question-level history is unavailable for these records.</p>';
-      hard.forEach(([q,x])=>{const rate=Math.round(x.miss/x.attempts*100),d=document.createElement("div");d.innerHTML='<div class="analytics-list"><li><span>Question '+q+'</span><strong>'+rate+'% missed</strong></li></div><div class="analytics-bar"><span style="width:'+rate+'%"></span></div><div class="analytics-muted">'+x.miss+' incorrect / '+x.attempts+' recorded attempts'+(x.blank?' · '+x.blank+' blank':'')+'</div>';items.appendChild(d);});
-      const below=rows.filter(r=>Number(r.percent)<75).length;ins.innerHTML="";
-      [mean>=85?"Class performance is strong. Extend learning with application questions.":mean>=75?"Class performance is developing. Reinforce the most-missed items.":"The class may need targeted reteaching and a short formative reassessment.",below+" of "+rows.length+" assessment records are below 75%.",hard.length?"Question "+hard[0][0]+" has the highest observed miss rate ("+Math.round(hard[0][1].miss/hard[0][1].attempts*100)+"%).":"There is not enough item-level history to identify a difficult question."].forEach(t=>{const p=document.createElement("p");p.textContent=t;ins.appendChild(p);});
-      tips.innerHTML="";const advice=hard.slice(0,3).map(([q,x])=>"Revisit the lesson objective assessed in Question "+q+", model a worked example, then provide 3–5 practice questions"+(x.blank?" and check whether learners understand the instructions":"")+".");if(below)advice.push("Provide small-group review for learners below 75%, followed by a short reassessment.");if(!advice.length)advice.push("Continue monitoring progress and connect question numbers to lesson topics for more specific remediation.");advice.forEach(t=>{const li=document.createElement("li");li.textContent=t;tips.appendChild(li);});
-      const map=new Map();rows.forEach(r=>{const id=r.studentId||(r.studentNumber?"number:"+String(r.studentNumber).trim().toLowerCase():"name:"+String(r.name||"").trim().toLowerCase()+"|"+String(r.grade||"")+"|"+String(r.section||""));const st=map.get(id)||{name:r.name||"Unnamed student",number:r.studentNumber||"",scores:[]};st.scores.push({p:Number(r.percent),date:r.date});map.set(id,st);});
-      progress.innerHTML="";const table=document.createElement("table");table.className="analytics-table";table.innerHTML="<thead><tr><th>Student</th><th>Assessments</th><th>Average</th><th>Latest</th><th>Trend</th></tr></thead>";const body=document.createElement("tbody");
-      [...map.values()].forEach(st=>{const s=st.scores.sort((a,b)=>new Date(a.date)-new Date(b.date)),meanScore=s.reduce((n,x)=>n+x.p,0)/s.length,prev=s[s.length-2],last=s[s.length-1],trend=!prev?"Not enough data":last.p>prev.p?"Improving":last.p<prev.p?"Needs attention":"Steady",tr=document.createElement("tr");[st.name+(st.number?" · "+st.number:""),s.length,Math.round(meanScore)+"%",last.p+"%",trend].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td);});body.appendChild(tr);});table.appendChild(body);progress.appendChild(table);
+      const avg=document.querySelector("#analytics-average"),note=document.querySelector("#analytics-average-note"),items=document.querySelector("#item-analysis"),ins=document.querySelector("#assessment-insights"),tips=document.querySelector("#remedial-suggestions"),progress=document.querySelector("#student-progress"),assistantButton=document.querySelector("#generate-assessment-assistant");
+      if(!rows.length){
+        avg.textContent="—";note.textContent="No graded results for this subject yet";
+        renderItemAnalysis([],items,0);ins.innerHTML="<p>There are not enough results to generate guidance yet.</p>";tips.innerHTML="";
+        progress.innerHTML='<p class="analytics-muted">Student progress will appear after assessments are graded.</p>';
+        assistantButton.disabled=true;return;
+      }
+      const mean=rows.reduce((n,r)=>n+Number(r.percent),0)/rows.length;
+      avg.textContent=Math.round(mean)+"%";note.textContent=rows.length+" assessment records";
+      const stats=buildItemAnalysis(rows);
+      const legacyCount=rows.filter(r=>!Array.isArray(r.wrongAnswers)).length;
+      renderItemAnalysis(stats,items,legacyCount);
+      assistantButton.disabled=false;
+      ins.innerHTML="<p>Choose Generate recommendations to create teaching guidance from the current subject’s saved results.</p>";tips.innerHTML="";
+      const map=new Map();
+      rows.forEach(r=>{
+        const id=r.studentId||(r.studentNumber?"number:"+String(r.studentNumber).trim().toLowerCase():"name:"+String(r.name||"").trim().toLowerCase()+"|"+String(r.grade||"")+"|"+String(r.section||""));
+        const st=map.get(id)||{name:r.name||"Unnamed student",number:r.studentNumber||"",scores:[]};
+        st.scores.push({p:Number(r.percent),date:r.date});map.set(id,st);
+      });
+      progress.innerHTML="";
+      const table=document.createElement("table");table.className="analytics-table";
+      table.innerHTML="<thead><tr><th>Student</th><th>Assessments</th><th>Average</th><th>Latest</th><th>Trend</th></tr></thead>";
+      const body=document.createElement("tbody");
+      [...map.values()].forEach(st=>{
+        const scores=st.scores.sort((a,b)=>new Date(a.date)-new Date(b.date));
+        const meanScore=scores.reduce((n,x)=>n+x.p,0)/scores.length,prev=scores[scores.length-2],last=scores[scores.length-1];
+        const trend=!prev?"Not enough data":last.p>prev.p?"Improving":last.p<prev.p?"Needs attention":"Steady";
+        const tr=document.createElement("tr");
+        [st.name+(st.number?" · "+st.number:""),scores.length,Math.round(meanScore)+"%",last.p+"%",trend].forEach(value=>{const td=document.createElement("td");td.textContent=String(value);tr.appendChild(td);});
+        body.appendChild(tr);
+      });
+      table.appendChild(body);progress.appendChild(table);
     }
     document.querySelector("#refresh-analytics").addEventListener("click",renderAnalytics);
+    document.querySelector("#generate-assessment-assistant").addEventListener("click",()=>{
+      const rows=results.filter(r=>r&&(!activeSubject||r.subject===activeSubject)&&Number.isFinite(Number(r.percent))&&Number.isFinite(Number(r.total))&&Number(r.total)>0);
+      generateAssessmentAssistant(rows,buildItemAnalysis(rows));
+    });
 
     function renderWrongAnswers(container, wrongAnswers) {
       container.innerHTML = "";
@@ -1634,6 +1732,7 @@
       results = results.slice(0, 100);
       saveJson("classscan-results", results);
       renderHistory();
+      renderAnalytics();
       document.querySelector("#result-score").textContent = `${score} / ${keys.length}`;
       document.querySelector("#result-detail").textContent = `${result.name} · ${result.subject} · ${result.exam}`;
       document.querySelector("#result-percent").textContent = `${result.percent}%`;
@@ -2125,6 +2224,7 @@
     renderSubjects();
     renderKey();
     renderHistory();
+    renderAnalytics();
   </script>
 </body>
 </html>

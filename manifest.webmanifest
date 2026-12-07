@@ -1,0 +1,29 @@
+{
+  "id": "./",
+  "name": "Exam Scanner",
+  "short_name": "Exam Scanner",
+  "description": "Installable classroom exam scanning and grading app.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "background_color": "#f4f6f1",
+  "theme_color": "#f4f6f1",
+  "categories": [
+    "education",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "./icons/exam-scanner.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

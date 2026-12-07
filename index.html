@@ -512,7 +512,7 @@
           <button class="small-button" id="starter-plan-button" type="button" disabled>Included free</button>
         </article>
         <article class="billing-plan pro">
-          <h3>Pro Teacher</h3><div class="billing-price">₱299 <small>/ month</small></div>
+          <h3>Pro Teacher</h3><div class="billing-price">₱100 <small>/ 3 months</small></div>
           <ul><li>500 graded answer sheets each month</li><li>Unlimited subjects and roster entries</li><li>Assessment analytics, progress reports and cloud backups</li></ul>
           <button class="small-button primary" id="upgrade-pro-button" type="button">Pay manually with GCash</button>
         </article>
@@ -523,8 +523,8 @@
         <div class="admin-table-wrap"><table><thead><tr><th>Date</th><th>Reference</th><th>Amount</th><th>Status</th></tr></thead><tbody id="billing-history-rows"><tr><td colspan="4">Loading payment history…</td></tr></tbody></table></div>
       </div>
       <div class="manual-gcash-panel" id="manual-gcash-panel">
-        <h3>Pay by GCash · ₱299 for 30 days</h3>
-        <p>Send ₱299 to the GCash account below. Then enter your GCash reference number and upload a screenshot or PDF receipt. Your Pro access starts as soon as the administrator approves your payment.</p>
+        <h3>Pay by GCash · ₱100 for 3 months</h3>
+        <p>Send ₱100 to the GCash account below. Then enter your GCash reference number and upload a screenshot or PDF receipt. Your Pro access starts as soon as the administrator approves your payment.</p>
         <div class="gcash-destination" id="gcash-destination">GCash payment details are being loaded…</div>
         <form id="manual-gcash-form">
           <label for="gcash-reference">GCash reference number</label>
@@ -570,7 +570,7 @@
         </section>
         <div id="gcash-admin-submissions"></div>
       </div>
-      <p class="billing-help">Subscriptions are paid manually and last 30 days. Access is not activated by submitting a receipt; the administrator must verify and approve the payment.</p>
+      <p class="billing-help">Subscriptions are paid manually and last 3 months (90 days). Access is not activated by submitting a receipt; the administrator must verify and approve the payment.</p>
     </section>
 
     <section class="subject-panel" aria-labelledby="subject-heading">
@@ -1940,8 +1940,8 @@
       const daysLeft=billingSnapshot.period_end?Math.ceil((new Date(billingSnapshot.period_end)-new Date())/86400000):null;
       strong.textContent=isOwner?" Complimentary owner access.":(isPro&&billingSnapshot.period_end?(daysLeft<=7?` Pro access expires in ${Math.max(0,daysLeft)} day(s), on ${new Date(billingSnapshot.period_end).toLocaleDateString()}. Renew to keep Pro features.`:` Pro access until ${new Date(billingSnapshot.period_end).toLocaleDateString()}.`):" Upgrade to Pro for 500 answer sheets per month.");
       billingUsage.append(summary,strong);
-      upgradeProButton.textContent=isOwner?"Owner account · No payment required":(isPro?"Renew Pro · ₱299":"Pay manually · ₱299 for 30 days");
-      upgradeProButton.disabled=isOwner||!authClient;
+      upgradeProButton.textContent=isPro?"Renew Pro · ₱100 / 3 months":"Pay manually with GCash · ₱100 / 3 months";
+      upgradeProButton.disabled=!authClient;
       analyticsSection.hidden=!isPro;
       printReportsButton.disabled=!isPro;
       printReportsButton.title=isPro?"Print class reports":"Class reports are included with Pro Teacher.";
@@ -2007,7 +2007,7 @@
       const {data,error}=await authClient.rpc("get_manual_gcash_settings");
       if(error){gcashDestination.textContent="Payment instructions are not available yet. Please contact the administrator.";return;}
       gcashDestination.textContent=data?.gcash_number
-        ? "GCash number: "+data.gcash_number+"\nAccount name: "+(data.gcash_account_name||"Not specified")+"\nAmount: ₱299\nSubscription: 30 days"
+        ? "GCash number: "+data.gcash_number+"\nAccount name: "+(data.gcash_account_name||"Not specified")+"\nAmount: ₱100\nSubscription: 3 months (90 days)"
         : "The administrator has not entered the GCash payment number yet.";
       const numberField=document.querySelector("#admin-gcash-number");
       const nameField=document.querySelector("#admin-gcash-name");
@@ -2044,7 +2044,7 @@
         });
         card.append(title,details,receipt);
         if(p.status==="pending"){
-          const approve=document.createElement("button");approve.type="button";approve.className="small-button primary";approve.textContent="Approve · Activate 30 days";
+          const approve=document.createElement("button");approve.type="button";approve.className="small-button primary";approve.textContent="Approve · Activate 3 months";
           approve.addEventListener("click",()=>reviewManualGcashPayment(p.id,"approved"));
           const reject=document.createElement("button");reject.type="button";reject.className="small-button";reject.textContent="Reject";
           reject.addEventListener("click",()=>reviewManualGcashPayment(p.id,"rejected"));
@@ -2120,7 +2120,7 @@
       if(decision==="rejected"&&note===null)return;
       const {error}=await authClient.rpc("admin_review_manual_gcash_payment",{p_payment_id:id,p_decision:decision,p_admin_note:note||""});
       if(error){showNotice("Payment review failed: "+error.message);return;}
-      showNotice(decision==="approved"?"Payment approved. Teacher Pro access is now active for 30 days with 500 grading credits.":"Payment rejected.");
+      showNotice(decision==="approved"?"Payment approved. Teacher Pro access is now active for 3 months (90 days) with 500 grading credits per month.":"Payment rejected.");
       await loadAdminManualGcashPayments();await loadAdminOverview(0);await refreshBillingStatus(true);
     }
     manualGcashForm.addEventListener("submit",async(event)=>{
@@ -2157,7 +2157,7 @@
       const email=String(session?.user?.email||"").toLowerCase();
       manualGcashIsAdmin=email==="sereguillakimberly98@gmail.com";
       manualGcashAdmin.hidden=!manualGcashIsAdmin;
-      manualGcashPanel.hidden=!session?.user||email==="sereguillakimberly98@gmail.com"||email==="sereguillak@gmail.com";
+      manualGcashPanel.hidden=!session?.user||email==="sereguillakimberly98@gmail.com";
       if(!session?.user)return;
       await loadManualGcashSettings();
       if(manualGcashPanel.hidden===false)await loadMyManualGcashPayments();

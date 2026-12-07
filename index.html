@@ -450,6 +450,26 @@
     .billing-history th,.billing-history td{padding:8px 6px;border-top:1px solid #edf0eb;text-align:left}
     .billing-history th{color:#78857b;font-size:9px;text-transform:uppercase}
     .billing-history p{color:#718075;font-size:10px}
+    .admin-overview{margin:18px 0;padding:16px;border:1px solid #dfe7dd;border-radius:10px;background:#f9fbf8}
+    .admin-overview-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+    .admin-overview-heading h4{margin:0;font-family:var(--display);font-size:13px}
+    .admin-stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+    .admin-stat{min-width:0;padding:12px;border:1px solid #e2e9df;border-radius:8px;background:#fff}
+    .admin-stat span{display:block;color:#78857b;font-size:9px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+    .admin-stat strong{display:block;margin-top:6px;color:#285d3b;font-family:var(--display);font-size:21px;letter-spacing:-.04em}
+    .admin-teacher-tools{display:flex;gap:8px;margin:16px 0 10px}
+    .admin-teacher-tools input{flex:1;min-width:0;padding:9px 10px;border:1px solid #d8e1d6;border-radius:6px;font-size:11px}
+    .admin-teacher-table-wrap{overflow-x:auto;border:1px solid #e3e9e1;border-radius:8px;background:#fff}
+    .admin-teacher-table{width:100%;min-width:760px;border-collapse:collapse;font-size:10px}
+    .admin-teacher-table th,.admin-teacher-table td{padding:10px 9px;border-bottom:1px solid #edf0eb;text-align:left;vertical-align:middle}
+    .admin-teacher-table th{background:#f7f9f6;color:#748176;font-size:9px;text-transform:uppercase;white-space:nowrap}
+    .admin-teacher-table td{color:#46594c}
+    .admin-status{display:inline-block;padding:4px 7px;border-radius:20px;background:#edf2ec;color:#53675a;font-size:9px;font-weight:700;white-space:nowrap}
+    .admin-status-active{background:#e8f4e9;color:#28643c}
+    .admin-status-expired,.admin-status-inactive{background:#fff1e8;color:#92552c}
+    .admin-pagination{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;color:#78857b;font-size:10px}
+    #admin-overview-status{min-height:14px;margin:8px 0;color:#718075;font-size:10px}
+    @media(max-width:600px){.admin-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-teacher-tools{flex-wrap:wrap}.admin-teacher-tools input{flex-basis:100%}.admin-overview{padding:12px}}
   </style>
 </head>
 <body>
@@ -524,6 +544,30 @@
           <label for="admin-gcash-name">GCash account name</label><input id="admin-gcash-name" type="text" maxlength="100" placeholder="Account holder name">
           <button class="small-button primary" type="submit">Save GCash payment details</button><span id="gcash-settings-message" role="status"></span>
         </form>
+        <section class="admin-overview" aria-labelledby="admin-overview-title">
+          <div class="admin-overview-heading"><h4 id="admin-overview-title">Account &amp; subscription overview</h4><button class="small-button" id="admin-overview-refresh" type="button">Refresh dashboard</button></div>
+          <div class="admin-stat-grid" aria-live="polite">
+            <div class="admin-stat"><span>Registered teachers</span><strong id="admin-stat-registered">—</strong></div>
+            <div class="admin-stat"><span>Active Pro</span><strong id="admin-stat-active-pro">—</strong></div>
+            <div class="admin-stat"><span>Starter</span><strong id="admin-stat-starter">—</strong></div>
+            <div class="admin-stat"><span>Expired Pro</span><strong id="admin-stat-expired-pro">—</strong></div>
+            <div class="admin-stat"><span>Pending GCash</span><strong id="admin-stat-pending">—</strong></div>
+            <div class="admin-stat"><span>Recorded revenue</span><strong id="admin-stat-revenue">—</strong></div>
+          </div>
+          <p id="admin-overview-status" role="status" aria-live="polite">Loading administrator overview…</p>
+          <form class="admin-teacher-tools" id="admin-teacher-search-form">
+            <input id="admin-teacher-search" type="search" maxlength="254" placeholder="Search teacher by email" aria-label="Search teacher by email">
+            <button class="small-button primary" type="submit">Search</button>
+            <button class="small-button" id="admin-teacher-reset" type="button">Reset</button>
+          </form>
+          <div class="admin-teacher-table-wrap">
+            <table class="admin-teacher-table">
+              <thead><tr><th>Teacher email</th><th>Registered</th><th>Plan / status</th><th>Grading usage</th><th>Pro expires</th><th>Last payment</th></tr></thead>
+              <tbody id="admin-teacher-rows"><tr><td colspan="6">Loading teacher accounts…</td></tr></tbody>
+            </table>
+          </div>
+          <div class="admin-pagination"><span id="admin-teacher-page">—</span><span><button class="small-button" id="admin-teacher-prev" type="button" disabled>Previous</button> <button class="small-button" id="admin-teacher-next" type="button" disabled>Next</button></span></div>
+        </section>
         <div id="gcash-admin-submissions"></div>
       </div>
       <p class="billing-help">Subscriptions are paid manually and last 30 days. Access is not activated by submitting a receipt; the administrator must verify and approve the payment.</p>
@@ -1948,6 +1992,15 @@
     const gcashAdminSubmissions=document.querySelector("#gcash-admin-submissions");
     const gcashSettingsForm=document.querySelector("#gcash-settings-form");
     const gcashSettingsMessage=document.querySelector("#gcash-settings-message");
+    const adminOverviewStatus=document.querySelector("#admin-overview-status");
+    const adminTeacherRows=document.querySelector("#admin-teacher-rows");
+    const adminTeacherSearchForm=document.querySelector("#admin-teacher-search-form");
+    const adminTeacherSearch=document.querySelector("#admin-teacher-search");
+    const adminTeacherPage=document.querySelector("#admin-teacher-page");
+    const adminTeacherPrev=document.querySelector("#admin-teacher-prev");
+    const adminTeacherNext=document.querySelector("#admin-teacher-next");
+    let adminOverviewOffset=0,adminOverviewSearch="";
+    const adminOverviewPageSize=25;
     let manualGcashIsAdmin=false;
     async function loadManualGcashSettings(){
       if(!authClient)return;
@@ -2000,13 +2053,75 @@
         gcashAdminSubmissions.append(card);
       });
     }
+    function adminDate(value){
+      if(!value)return "—";
+      const date=new Date(value);
+      return Number.isNaN(date.getTime())?"—":date.toLocaleDateString();
+    }
+    async function loadAdminOverview(offset=0,search=adminOverviewSearch){
+      if(!manualGcashIsAdmin||!authClient)return;
+      adminOverviewOffset=Math.max(0,offset);adminOverviewSearch=String(search||"").trim();
+      adminOverviewStatus.textContent="Loading account and subscription data…";
+      adminTeacherRows.replaceChildren();
+      const {data,error}=await authClient.rpc("admin_get_exam_scanner_overview",{
+        p_search:adminOverviewSearch||null,p_limit:adminOverviewPageSize,p_offset:adminOverviewOffset
+      });
+      if(error){
+        adminOverviewStatus.textContent="Dashboard data could not be loaded: "+error.message;
+        const row=document.createElement("tr"),cell=document.createElement("td");cell.colSpan=6;cell.textContent="Unable to load teacher accounts.";
+        row.append(cell);adminTeacherRows.append(row);return;
+      }
+      const summary=data?.summary||{};
+      const setMetric=(id,value)=>{const el=document.querySelector(id);if(el)el.textContent=String(value??0);};
+      setMetric("#admin-stat-registered",summary.registered_teachers);
+      setMetric("#admin-stat-active-pro",summary.active_pro);
+      setMetric("#admin-stat-starter",summary.starter);
+      setMetric("#admin-stat-expired-pro",summary.expired_pro);
+      setMetric("#admin-stat-pending",summary.pending_payments);
+      setMetric("#admin-stat-revenue",new Intl.NumberFormat("en-PH",{style:"currency",currency:"PHP",maximumFractionDigits:2}).format(Number(summary.revenue_php)||0));
+      const teachers=Array.isArray(data?.teachers)?data.teachers:[];
+      if(!teachers.length){
+        const row=document.createElement("tr"),cell=document.createElement("td");cell.colSpan=6;cell.textContent=adminOverviewSearch?"No teacher matched that email.":"No teacher accounts found.";
+        row.append(cell);adminTeacherRows.append(row);
+      }else{
+        teachers.forEach(teacher=>{
+          const row=document.createElement("tr");
+          const addCell=value=>{const cell=document.createElement("td");cell.textContent=value;row.append(cell);};
+          addCell(teacher.email||"—");
+          addCell(adminDate(teacher.created_at));
+          const planCell=document.createElement("td");
+          const status=document.createElement("span");status.className="admin-status admin-status-"+String(teacher.subscription_status||"starter");
+          status.textContent=(teacher.plan_label||"Starter")+" · "+String(teacher.subscription_status||"starter").toUpperCase();
+          planCell.append(status);row.append(planCell);
+          addCell((Number(teacher.monthly_graded_count)||0)+" / "+(Number(teacher.grading_limit)||20));
+          addCell(teacher.subscription_status==="active"||teacher.subscription_status==="expired"?adminDate(teacher.period_end):"—");
+          addCell(adminDate(teacher.last_payment_at));
+          adminTeacherRows.append(row);
+        });
+      }
+      const total=Number(data?.pagination?.total)||0;
+      const first=total?adminOverviewOffset+1:0,last=Math.min(adminOverviewOffset+teachers.length,total);
+      adminTeacherPage.textContent=total?"Showing "+first+"–"+last+" of "+total+" teacher(s)":"No teacher accounts";
+      adminTeacherPrev.disabled=adminOverviewOffset===0;
+      adminTeacherNext.disabled=adminOverviewOffset+adminOverviewPageSize>=total;
+      adminOverviewStatus.textContent="Updated "+new Date().toLocaleTimeString()+" · Revenue includes approved manual GCash payments and confirmed online payments.";
+    }
+    document.querySelector("#admin-overview-refresh").addEventListener("click",()=>loadAdminOverview(0));
+    adminTeacherSearchForm.addEventListener("submit",event=>{
+      event.preventDefault();loadAdminOverview(0,adminTeacherSearch.value);
+    });
+    document.querySelector("#admin-teacher-reset").addEventListener("click",()=>{
+      adminTeacherSearch.value="";loadAdminOverview(0,"");
+    });
+    adminTeacherPrev.addEventListener("click",()=>loadAdminOverview(Math.max(0,adminOverviewOffset-adminOverviewPageSize)));
+    adminTeacherNext.addEventListener("click",()=>loadAdminOverview(adminOverviewOffset+adminOverviewPageSize));
     async function reviewManualGcashPayment(id,decision){
       const note=decision==="rejected"?window.prompt("Optional reason for rejecting this payment:"):"";
       if(decision==="rejected"&&note===null)return;
       const {error}=await authClient.rpc("admin_review_manual_gcash_payment",{p_payment_id:id,p_decision:decision,p_admin_note:note||""});
       if(error){showNotice("Payment review failed: "+error.message);return;}
       showNotice(decision==="approved"?"Payment approved. Teacher Pro access is now active for 30 days with 500 grading credits.":"Payment rejected.");
-      await loadAdminManualGcashPayments();await refreshBillingStatus(true);
+      await loadAdminManualGcashPayments();await loadAdminOverview(0);await refreshBillingStatus(true);
     }
     manualGcashForm.addEventListener("submit",async(event)=>{
       event.preventDefault();

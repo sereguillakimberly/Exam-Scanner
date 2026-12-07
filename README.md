@@ -1,5 +1,11 @@
 # Exam-Scanner
 
+## Prepaid GCash scanning
+
+Teachers can optionally use prepaid scanning at **₱1 per graded answer sheet**. Starter accounts continue to receive 20 free graded sheets each month; once that monthly allowance is used, the app deducts one prepaid sheet credit per graded sheet. Active Pro accounts use their 500 monthly grading allowance first and can use prepaid credits after that allowance is exhausted.
+
+To add prepaid credits, a teacher enters a whole-peso top-up amount, uploads the GCash receipt and reference number, and submits it for administrator review. Once approved, every peso adds one sheet credit. The administrator reviews these separately under **Prepaid top-up approvals**. Pending or rejected submissions do not add credits.
+
 ## Installable app (mobile and desktop)
 
 Exam Scanner is published as a Progressive Web App (PWA). Open the HTTPS website in a supported browser and use **Install app** or the browser's **Install app / Add to Home screen** command.

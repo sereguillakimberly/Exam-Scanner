@@ -479,6 +479,94 @@
     .admin-pagination{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;color:#78857b;font-size:10px}
     #admin-overview-status{min-height:14px;margin:8px 0;color:#718075;font-size:10px}
     @media(max-width:600px){.admin-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-teacher-tools{flex-wrap:wrap}.admin-teacher-tools input{flex-basis:100%}.admin-overview{padding:12px}}
+  
+    /* Exam Scanner workspace redesign — presentation-only overrides */
+    :root {
+      --ink: #172b42;
+      --ink-soft: #53677d;
+      --green: #176b52;
+      --green-dark: #104b3d;
+      --lime: #d9f3a5;
+      --cream: #f3f6fa;
+      --paper: #ffffff;
+      --line: #dce5ee;
+      --sans: "DM Sans", system-ui, sans-serif;
+      --display: "Manrope", "DM Sans", system-ui, sans-serif;
+    }
+    html { scroll-padding-top: 100px; }
+    body { background: #f3f6fa; color: #172b42; }
+    .scanner-header { position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,.96); box-shadow: 0 3px 18px rgba(20,43,65,.06); backdrop-filter: blur(12px); }
+    .scanner-nav { width: min(1320px, calc(100% - 56px)); min-height: 76px; gap: 16px; }
+    .scanner-brand { color: #172b42; font-size: 16px; }
+    .scanner-brand-mark { border-radius: 12px; background: #176b52; }
+    .header-school-logo { border-radius: 12px; }
+    .local-note { padding: 8px 12px; border-radius: 999px; background: #eff7f2; color: #426451; }
+    .local-dot { box-shadow: 0 0 0 4px #e4f3e9; }
+    .workspace-quicknav { position: sticky; top: 76px; z-index: 15; display: flex; justify-content: center; gap: 8px; padding: 10px 20px; border-bottom: 1px solid #e1e8ef; background: rgba(248,250,252,.96); backdrop-filter: blur(12px); }
+    .workspace-quicknav a { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 16px; border: 1px solid transparent; border-radius: 999px; color: #53677d; font-size: 12px; font-weight: 700; transition: .18s ease; }
+    .workspace-quicknav a:hover, .workspace-quicknav a:focus-visible { border-color: #c8dfd2; background: #eaf5ee; color: #176b52; outline: none; }
+    .scanner-main { width: min(1320px, calc(100% - 56px)); padding: 36px 0 100px; }
+    .page-intro { margin-bottom: 24px; padding: 30px 34px; border: 1px solid #dce7e2; border-radius: 22px; background: linear-gradient(120deg,#ffffff 0%,#f1f8f4 100%); box-shadow: 0 10px 30px rgba(24,54,76,.045); }
+    .page-intro .eyebrow { color: #176b52; }
+    .page-intro h1 { color: #172b42; font-size: clamp(34px,4vw,48px); letter-spacing: -.07em; }
+    .page-intro p:not(.eyebrow) { color: #607286; }
+    .subject-panel, .student-panel, .panel, .billing-panel, .exam-option, .analytics-card, .analytics-section, .scanner-card, .result-card, .history-section {
+      border-color: #dce5ee; border-radius: 16px; box-shadow: 0 8px 24px rgba(25,48,70,.045);
+    }
+    .subject-panel, .student-panel, .panel, .billing-panel { padding: 22px; background: #fff; }
+    .subject-heading, .student-panel h2, .billing-heading h2, .history-heading h2 { color: #172b42; letter-spacing: -.035em; }
+    .billing-panel { margin-bottom: 22px; }
+    .billing-heading { align-items: center; gap: 14px; }
+    .billing-status { border-radius: 999px; padding: 8px 13px; background: #eaf5ee; color: #176b52; font-weight: 800; }
+    .billing-plans { gap: 14px; }
+    .billing-plan { border: 1px solid #dce5ee; border-radius: 14px; background: #fbfcfe; padding: 20px; }
+    .billing-plan.pro { border: 1.5px solid #80b89a; background: linear-gradient(145deg,#f2faf5,#fff); box-shadow: 0 8px 24px rgba(23,107,82,.08); }
+    .billing-price { color: #176b52; }
+    .prepaid-wallet { border-radius: 14px; border-color: #d7e8dd; background: #f5faf6; padding: 18px; }
+    .small-button, .signup-trigger, .text-button, .button { min-height: 42px; border-radius: 10px; font-weight: 700; transition: transform .16s ease, box-shadow .16s ease, background .16s ease; }
+    .small-button.primary, .button, .signup-trigger { background: #176b52; border-color: #176b52; }
+    .small-button:hover:not(:disabled), .button:hover, .signup-trigger:hover { transform: translateY(-1px); box-shadow: 0 7px 16px rgba(23,107,82,.15); }
+    .text-input, input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea { border-radius: 10px; border-color: #d4dee8; }
+    input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid rgba(52,133,101,.22); outline-offset: 2px; }
+    .exam-picker { gap: 14px; }
+    .exam-option { border-radius: 14px; padding: 17px 18px; }
+    .upload-box, #upload-box { border-radius: 16px; }
+    .student-panel, .analytics-section, .history-section { margin-top: 22px; }
+    .analytics-card { padding: 20px; background: #fff; }
+    .analytics-stat { color: #176b52; }
+    .history-list { border-radius: 12px; }
+    .auth-user { border-radius: 999px; background: #edf5f0; padding: 8px 12px; }
+    .camera-card, .signup-card { border-radius: 20px; box-shadow: 0 24px 70px rgba(16,35,52,.22); }
+    .camera-dialog, .signup-dialog { backdrop-filter: blur(5px); }
+    @media (max-width: 760px) {
+      html { scroll-padding-top: 80px; }
+      .scanner-nav { width: calc(100% - 28px); min-height: 68px; }
+      .scanner-main { width: calc(100% - 28px); padding-top: 20px; padding-bottom: 96px; }
+      .page-intro { padding: 23px 20px; border-radius: 17px; }
+      .workspace-quicknav { top: 68px; justify-content: space-around; gap: 2px; padding: 7px 8px; }
+      .workspace-quicknav a { min-height: 42px; flex: 1; flex-direction: column; justify-content: center; gap: 2px; padding: 4px 2px; border-radius: 10px; font-size: 10px; }
+      .workspace-quicknav a span:first-child { font-size: 16px; }
+      .subject-panel, .student-panel, .panel, .billing-panel { padding: 16px; border-radius: 14px; }
+      .billing-heading { align-items: flex-start; flex-direction: column; }
+      .billing-plans { grid-template-columns: 1fr; }
+      .billing-plan { padding: 17px; }
+      .subject-form { grid-template-columns: 1fr; }
+      .scanner-brand { font-size: 14px; }
+      .header-school-logo { width: 38px; height: 38px; }
+      .local-note { font-size: 10px; padding: 6px 9px; }
+      #install-app { min-height: 38px; padding-inline: 11px; }
+      .cloud-controls { width: 100%; flex-wrap: wrap; }
+      .analytics-grid { grid-template-columns: 1fr !important; }
+      .analytics-card[style*="grid-column"] { grid-column: auto !important; }
+      .history-heading { align-items: flex-start; flex-direction: column; gap: 12px; }
+      .history-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+      .student-tools { display: flex; flex-wrap: wrap; }
+      .form-row, .student-meta-fields { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .small-button, .button, .signup-trigger, .workspace-quicknav a { transition: none !important; }
+    }
+
   </style>
 </head>
 <body>
@@ -500,6 +588,12 @@
       <button class="small-button" id="sign-out" type="button" hidden>Sign out</button>
     </nav>
   </header>
+  <nav class="workspace-quicknav" aria-label="Workspace shortcuts">
+    <a href="#subject-heading"><span aria-hidden="true">▦</span><span>Subjects</span></a>
+    <a href="#exam-type-heading"><span aria-hidden="true">◎</span><span>Scan sheets</span></a>
+    <a href="#analytics-title"><span aria-hidden="true">▥</span><span>Analytics</span></a>
+    <a href="#history-title"><span aria-hidden="true">◷</span><span>Results</span></a>
+  </nav>
   <main class="scanner-main">
     <section class="page-intro">
       <div>

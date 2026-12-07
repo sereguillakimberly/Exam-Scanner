@@ -740,7 +740,7 @@
     const rosterSelect=document.querySelector("#student-roster-select"),rosterList=document.querySelector("#roster-list"),rosterCount=document.querySelector("#roster-count"),rosterGroups=document.querySelector("#roster-groups"),studentNumberInput=document.querySelector("#student-number"),studentClassInput=document.querySelector("#student-class");
     let students=loadJson("classscan-students",[]);
     if(!Array.isArray(students)) students=[];
-    students=students.filter(st=>st&&typeof st.name==="string").map(st=>({id:String(st.id||("student-"+Math.random().toString(36).slice(2,10))),number:String(st.number||""),name:st.name.trim(),grade:String(st.grade||""),section:String(st.section||"")})).filter(st=>st.name);
+    students=students.filter(st=>st&&typeof st.name==="string").slice(0,5000).map(st=>({id:String(st.id||("student-"+Math.random().toString(36).slice(2,10))),number:String(st.number||"").slice(0,40),name:st.name.trim().slice(0,100),grade:String(st.grade||"").slice(0,40),section:String(st.section||"").slice(0,60)})).filter(st=>st.name);
     const LETTERS = ["A", "B", "C", "D"];
     const SHEET_LAYOUT = {
       widthMm: 210,
@@ -757,10 +757,17 @@
     let selectedImageFile = null;
     let cameraStream = null;
     let results = loadJson("classscan-results", []);
+    if (!Array.isArray(results)) results = [];
+    results = results.filter((item) => item && typeof item.name === "string" && Number.isFinite(Number(item.score)) && Number.isFinite(Number(item.total)) && Number(item.total) > 0).slice(0, 100);
     let savedKeys = loadJson("classscan-keys", {});
+    if (!savedKeys || typeof savedKeys !== "object" || Array.isArray(savedKeys)) savedKeys = {};
+    Object.keys(savedKeys).forEach((key) => {
+      if (!Array.isArray(savedKeys[key])) { delete savedKeys[key]; return; }
+      savedKeys[key] = savedKeys[key].slice(0, 100).map((answer) => LETTERS.includes(answer) ? answer : "");
+    });
     let subjects = loadJson("classscan-subjects", []);
     if (!Array.isArray(subjects)) subjects = [];
-    subjects = Array.from(new Set(subjects.filter((subject) => typeof subject === "string").map((subject) => subject.trim()).filter(Boolean)));
+    subjects = Array.from(new Set(subjects.filter((subject) => typeof subject === "string").map((subject) => subject.trim().slice(0, 80)).filter(Boolean))).slice(0, 100);
     let activeSubject = loadJson("classscan-active-subject", "");
     if (typeof activeSubject !== "string" || !subjects.includes(activeSubject)) activeSubject = "";
     if (subjects.length && Array.isArray(savedKeys["term-exam"])) {
@@ -789,7 +796,10 @@
     function saveJson(key, value) {
       try {
         localStorage.setItem(key, JSON.stringify(value));
-        if (!applyingCloudData) queueCloudSync();
+        if (!applyingCloudData) {
+          if (cloudUserId) persistUserWorkspaceSnapshot(cloudUserId);
+          queueCloudSync();
+        }
         return true;
       } catch (error) {
         console.error(`Unable to save ${key} to local storage.`, error);
@@ -837,6 +847,11 @@
 
     function addSubject() {
       const name = subjectNameInput.value.trim();
+      if (name.length > 80) {
+        showNotice("Subject names must be 80 characters or fewer.");
+        subjectNameInput.focus();
+        return;
+      }
       const hasProPlan=billingSnapshot.is_owner||(billingSnapshot.plan==="pro"&&billingSnapshot.status==="active"&&billingSnapshot.period_end&&new Date(billingSnapshot.period_end)>new Date());
       if(!hasProPlan&&subjects.length>=2){
         showNotice("Starter includes up to 2 subjects. Upgrade to Pro Teacher for unlimited subjects.");
@@ -950,6 +965,10 @@
       clearNotice();
       if (!file || !file.type.startsWith("image/")) {
         showNotice("Choose a supported image file to scan (such as JPG, PNG, or WEBP).");
+        return;
+      }
+      if (file.size > 15 * 1024 * 1024) {
+        showNotice("This image is larger than 15 MB. Resize it or choose a smaller photo before scanning.");
         return;
       }
       if (selectedImageUrl) URL.revokeObjectURL(selectedImageUrl);
@@ -1253,6 +1272,9 @@
         if (typeof window.createImageBitmap !== "function") throw new Error("This browser can't read scanned images. Try an up-to-date version of Chrome, Edge, or Firefox.");
         bitmap = await window.createImageBitmap(file);
         if (sequence !== scanSequence) return;
+        if (!bitmap.width || !bitmap.height || bitmap.width * bitmap.height > 40000000) {
+          throw new Error("This image has too many pixels to process safely. Resize it to 40 megapixels or less and try again.");
+        }
         const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
         const width = Math.max(1, Math.round(bitmap.width * scale));
         const height = Math.max(1, Math.round(bitmap.height * scale));
@@ -1451,7 +1473,14 @@
     }
     function applyRosterStudent(){const st=students.find(x=>x.id===rosterSelect.value);studentName.value=st?st.name:"";studentNumberInput.value=st?st.number:"";studentClassInput.value=st?[st.grade,st.section].filter(Boolean).join(" · "):"";updateGradeState();}
     function parseCsv(text){const rows=[];let row=[],cell="",quoted=false;for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'&&quoted&&text[i+1]==='"'){cell+='"';i++;}else if(c==='"')quoted=!quoted;else if(c===","&&!quoted){row.push(cell);cell="";}else if((c==="\n"||c==="\r")&&!quoted){if(c==="\r"&&text[i+1]==="\n")i++;row.push(cell);if(row.some(v=>v.trim()))rows.push(row);row=[];cell="";}else cell+=c;}row.push(cell);if(row.some(v=>v.trim()))rows.push(row);return rows;}
-    function downloadCsv(filename,rows){const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+    function serializeCsv(rows) {
+      return rows.map((row) => row.map((cell) => {
+        const value = String(cell ?? "");
+        const safeValue = /^[\u0000-\u0020]*[=+@-]/.test(value) ? "'" + value : value;
+        return '"' + safeValue.replace(/"/g, '""') + '"';
+      }).join(",")).join("\r\n");
+    }
+    function downloadCsv(filename,rows){const csv=serializeCsv(rows);const url=URL.createObjectURL(new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
     document.querySelector("#student-form").addEventListener("submit",event=>{event.preventDefault();const name=document.querySelector("#roster-student-name").value.trim(),number=document.querySelector("#roster-student-number").value.trim();if(!name)return;if(number&&students.some(st=>st.number.toLowerCase()===number.toLowerCase())){showNotice("That student number is already in the roster.");return;}students.push({id:"student-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,6),number,name,grade:document.querySelector("#roster-grade").value.trim(),section:document.querySelector("#roster-section").value.trim()});if(!saveJson("classscan-students",students)){students.pop();return;}event.target.reset();renderRoster();showNotice("Student added to the class roster.");});
     rosterSelect.addEventListener("change",applyRosterStudent);
     document.querySelector("#export-students").addEventListener("click",()=>{if(!students.length){showNotice("There are no students to export.");return;}downloadCsv("exam-scanner-student-roster.csv",[["Student Number","Student Name","Grade","Section"],...students.map(st=>[st.number,st.name,st.grade,st.section])]);});
@@ -1623,7 +1652,7 @@
           : "";
         return [result.name, result.studentNumber || "", result.grade || "", result.section || "", result.subject || "", result.exam, result.score, result.total, `${result.percent}%`, wrongAnswers, new Date(result.date).toLocaleString()];
       })];
-      const csv = rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+      const csv = serializeCsv(rows);
       const link = document.createElement("a");
       const csvUrl = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
       link.href = csvUrl;
@@ -1787,38 +1816,53 @@
       window.history.replaceState({},document.title,window.location.pathname);
     }
 
-    function getWorkspaceData(){return {version:1,subjects:subjects.slice(),activeSubject:activeSubject,savedKeys:savedKeys,students:students.slice(),results:results.slice(0,100)};}
+    const USER_WORKSPACE_PREFIX = "classscan-user-workspace:";
+    function getWorkspaceData(){return {version:2,subjects:subjects.slice(),activeSubject:activeSubject,savedKeys:savedKeys,students:students.slice(),results:results.slice(0,100)};}
+    function persistUserWorkspaceSnapshot(userId){
+      if(!userId)return;
+      try{localStorage.setItem(USER_WORKSPACE_PREFIX+userId,JSON.stringify(getWorkspaceData()));}
+      catch(error){console.warn("Could not save the account-specific local workspace.",error);}
+    }
+    function restoreUserWorkspaceSnapshot(userId){
+      if(!userId)return false;
+      const snapshot=loadJson(USER_WORKSPACE_PREFIX+userId,null);
+      if(!snapshot||typeof snapshot!=="object"||Array.isArray(snapshot))return false;
+      applyWorkspaceData(snapshot);return true;
+    }
     function applyWorkspaceData(data){
+      const source=data&&typeof data==="object"&&!Array.isArray(data)?data:{};
       applyingCloudData=true;
       try{
-        subjects=Array.isArray(data.subjects)?data.subjects.filter(x=>typeof x==="string"):[];
-        savedKeys=data.savedKeys&&typeof data.savedKeys==="object"&&!Array.isArray(data.savedKeys)?data.savedKeys:{};
-        students=Array.isArray(data.students)?data.students.filter(x=>x&&typeof x.name==="string"):[];
-        results=Array.isArray(data.results)?data.results.slice(0,100):[];
-        activeSubject=typeof data.activeSubject==="string"&&subjects.includes(data.activeSubject)?data.activeSubject:"";
+        subjects=Array.isArray(source.subjects)?Array.from(new Set(source.subjects.filter(x=>typeof x==="string").map(x=>x.trim().slice(0,80)).filter(Boolean))).slice(0,100):[];
+        savedKeys=source.savedKeys&&typeof source.savedKeys==="object"&&!Array.isArray(source.savedKeys)?source.savedKeys:{};
+        Object.keys(savedKeys).forEach(key=>{if(!Array.isArray(savedKeys[key])){delete savedKeys[key];return;}savedKeys[key]=savedKeys[key].slice(0,100).map(answer=>LETTERS.includes(answer)?answer:"");});
+        students=Array.isArray(source.students)?source.students.filter(x=>x&&typeof x.name==="string").slice(0,5000).map(st=>({id:String(st.id||("student-"+Math.random().toString(36).slice(2,10))),number:String(st.number||"").slice(0,40),name:st.name.trim().slice(0,100),grade:String(st.grade||"").slice(0,40),section:String(st.section||"").slice(0,60)})).filter(st=>st.name):[];
+        results=Array.isArray(source.results)?source.results.filter(item=>item&&typeof item.name==="string"&&Number.isFinite(Number(item.score))&&Number.isFinite(Number(item.total))&&Number(item.total)>0).slice(0,100):[];
+        activeSubject=typeof source.activeSubject==="string"&&subjects.includes(source.activeSubject)?source.activeSubject:"";
         localStorage.setItem("classscan-subjects",JSON.stringify(subjects));
         localStorage.setItem("classscan-active-subject",JSON.stringify(activeSubject));
         localStorage.setItem("classscan-keys",JSON.stringify(savedKeys));
         localStorage.setItem("classscan-students",JSON.stringify(students));
         localStorage.setItem("classscan-results",JSON.stringify(results));
-      }finally{applyingCloudData=false;}
+      }catch(error){console.warn("Could not persist the restored workspace locally.",error);showNotice("Your workspace loaded, but this browser could not cache all changes. Check available storage.");}
+      finally{applyingCloudData=false;}
       studentName.value="";studentNumberInput.value="";studentClassInput.value="";rosterSelect.value="";
-      // Remove the previously installed Exam Scanner PWA service worker and its app-shell cache.
-    if ("serviceWorker" in navigator) {
-      const appScope = new URL("./", location.href).href;
-      navigator.serviceWorker.getRegistrations().then(registrations => {
-        registrations.filter(registration => registration.scope === appScope)
-          .forEach(registration => registration.unregister());
-      }).catch(error => console.warn("Could not unregister the previous app worker.", error));
+      // Keep the previously requested removal of the old Exam Scanner app-shell worker.
+      if ("serviceWorker" in navigator) {
+        const appScope = new URL("./", location.href).href;
+        navigator.serviceWorker.getRegistrations().then(registrations => {
+          registrations.filter(registration => registration.scope === appScope)
+            .forEach(registration => registration.unregister());
+        }).catch(error => console.warn("Could not unregister the previous app worker.", error));
+      }
+      if ("caches" in window) {
+        caches.keys().then(keys => Promise.all(
+          keys.filter(key => key.startsWith("exam-scanner-shell-")).map(key => caches.delete(key))
+        )).catch(error => console.warn("Could not clear the previous app cache.", error));
+      }
+      renderRoster();renderSubjects();renderKey();renderHistory();resultCard.classList.remove("is-visible");
     }
-    if ("caches" in window) {
-      caches.keys().then(keys => Promise.all(
-        keys.filter(key => key.startsWith("exam-scanner-shell-")).map(key => caches.delete(key))
-      )).catch(error => console.warn("Could not clear the previous app cache.", error));
-    }
-
-    renderRoster();renderSubjects();renderKey();renderHistory();resultCard.classList.remove("is-visible");
-    }
+    function clearActiveWorkspace(){applyWorkspaceData({version:2,subjects:[],activeSubject:"",savedKeys:{},students:[],results:[]});}
     function hasCloudAccess(){return Boolean(billingSnapshot.is_owner||(billingSnapshot.plan==="pro"&&billingSnapshot.status==="active"&&billingSnapshot.period_end&&new Date(billingSnapshot.period_end)>new Date()));}
     function queueCloudSync(){if(!cloudReady||!cloudUserId||!hasCloudAccess())return;cloudSyncQueued=true;if(cloudSyncTimer)window.clearTimeout(cloudSyncTimer);cloudSyncTimer=window.setTimeout(()=>{syncWorkspaceToCloud();},1200);}
     async function syncWorkspaceToCloud(){
@@ -1853,27 +1897,44 @@
     }
     async function handleCloudSession(session){
       const user=session&&session.user;
-      if(!user){cloudUserId=null;cloudLoadingUserId=null;cloudReady=false;cloudControls.hidden=true;cloudBackupPanel.hidden=true;return;}
+      if(!user){
+        if(cloudUserId){
+          persistUserWorkspaceSnapshot(cloudUserId);
+          if(cloudSyncTimer)window.clearTimeout(cloudSyncTimer);
+          cloudSyncTimer=null;cloudSyncQueued=false;cloudReady=false;cloudLoadingUserId=null;cloudUserId=null;
+          clearActiveWorkspace();
+        }
+        cloudControls.hidden=true;cloudBackupPanel.hidden=true;return;
+      }
       if(cloudUserId===user.id&&(cloudReady||cloudLoadingUserId===user.id))return;
+      const previousUserId=cloudUserId;
+      if(previousUserId&&previousUserId!==user.id)persistUserWorkspaceSnapshot(previousUserId);
+      const previousOwner=localStorage.getItem(CLOUD_OWNER_KEY);
+      if(previousUserId!==user.id){
+        const restored=restoreUserWorkspaceSnapshot(user.id);
+        if(!restored&&previousOwner&&previousOwner!==user.id)clearActiveWorkspace();
+      }
       cloudUserId=user.id;cloudLoadingUserId=user.id;cloudReady=false;cloudControls.hidden=false;cloudBackupPanel.hidden=false;cloudStatus.textContent="Connecting your private workspace…";
       try{
         const {data,error}=await authClient.from("exam_scanner_data").select("data").eq("user_id",user.id).maybeSingle();
         if(error)throw error;
         if(cloudUserId!==user.id)return;
-        const previousOwner=localStorage.getItem(CLOUD_OWNER_KEY);
         if(data&&data.data){applyWorkspaceData(data.data);}
-        else if(previousOwner&&previousOwner!==user.id){applyWorkspaceData({version:1,subjects:[],activeSubject:"",savedKeys:{},students:[],results:[]});}
-        localStorage.setItem(CLOUD_OWNER_KEY,user.id);cloudReady=true;cloudLoadingUserId=null;
+        localStorage.setItem(CLOUD_OWNER_KEY,user.id);persistUserWorkspaceSnapshot(user.id);
+        cloudReady=true;cloudLoadingUserId=null;
         if(data&&data.data){cloudStatus.textContent="Your cloud workspace is loaded";}
         else{cloudStatus.textContent="Cloud backup is available with Pro Teacher.";}
         await refreshBillingStatus(true);
+        if(cloudUserId!==user.id)return;
         if(hasCloudAccess()){
           if(!data||!data.data){cloudStatus.textContent="Backing up this browser’s existing workspace…";await syncWorkspaceToCloud();}
           await loadCloudBackupHistory();await loadCloudAuditTrail();
-        }else{
-          cloudStatus.textContent="Cloud backup is included with Pro Teacher.";
-        }
-      }catch(error){console.error("Unable to load your private cloud workspace.",error);cloudReady=false;cloudLoadingUserId=null;cloudStatus.textContent="Cloud database setup is required";showNotice("Cloud sync could not start. Run the Supabase Phase 2 SQL setup, then sign out and sign in again.");}
+        }else{cloudStatus.textContent="Cloud backup is included with Pro Teacher.";}
+      }catch(error){
+        if(cloudUserId!==user.id)return;
+        console.error("Unable to load your private cloud workspace.",error);cloudReady=false;cloudLoadingUserId=null;cloudStatus.textContent="Cloud database setup is required";
+        showNotice("Cloud sync could not start. Check the Exam Scanner Supabase workspace tables and RLS policies, then sign out and sign in again.");
+      }
     }
     document.querySelector("#cloud-sync-now").addEventListener("click",()=>{if(!cloudReady){showNotice("Sign in and finish cloud database setup before syncing.");return;}syncWorkspaceToCloud();});
     document.querySelector("#cloud-export-backup").addEventListener("click",()=>{const blob=new Blob([JSON.stringify(getWorkspaceData(),null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="exam-scanner-backup-"+new Date().toISOString().slice(0,10)+".json";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});

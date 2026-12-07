@@ -35,7 +35,7 @@ create policy "Teachers upload own GCash receipts" on storage.objects for insert
 with check (bucket_id='gcash-receipts' and (storage.foldername(name))[1]=auth.uid()::text);
 drop policy if exists "Teachers and admin read GCash receipts" on storage.objects;
 create policy "Teachers and admin read GCash receipts" on storage.objects for select to authenticated
-using (bucket_id='gcash-receipts' and ((storage.foldername(name))[1]=auth.uid()::text or lower(coalesce(auth.jwt()->>'email',''))='sereguillakimberly@gmail.com'));
+using (bucket_id='gcash-receipts' and ((storage.foldername(name))[1]=auth.uid()::text or lower(coalesce(auth.jwt()->>'email',''))='sereguillakimberly98@gmail.com'));
 
 create or replace function public.get_manual_gcash_settings()
 returns jsonb language plpgsql stable security definer set search_path=public,pg_temp as $$
@@ -50,7 +50,7 @@ grant execute on function public.get_manual_gcash_settings() to authenticated;
 create or replace function public.save_manual_gcash_settings(p_gcash_number text,p_gcash_account_name text)
 returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
 begin
-  if lower(coalesce(auth.jwt()->>'email','')) <> 'sereguillakimberly@gmail.com' then raise exception 'Administrator access required'; end if;
+  if lower(coalesce(auth.jwt()->>'email','')) <> 'sereguillakimberly98@gmail.com' then raise exception 'Administrator access required'; end if;
   if length(trim(coalesce(p_gcash_number,''))) > 32 or length(trim(coalesce(p_gcash_account_name,''))) > 100 then raise exception 'GCash details are too long'; end if;
   update public.exam_scanner_payment_settings set gcash_number=trim(coalesce(p_gcash_number,'')),gcash_account_name=trim(coalesce(p_gcash_account_name,'')),updated_at=now() where id=true;
   return public.get_manual_gcash_settings();
@@ -63,7 +63,7 @@ returns jsonb language plpgsql security definer set search_path=public,pg_temp a
 declare v_uid uuid := auth.uid(); v_id uuid;
 begin
   if v_uid is null then raise exception 'Sign in before submitting payment'; end if;
-  if lower(coalesce(auth.jwt()->>'email','')) in ('sereguillakimberly@gmail.com','sereguillak@gmail.com') then raise exception 'The owner account does not need a subscription'; end if;
+  if lower(coalesce(auth.jwt()->>'email','')) in ('sereguillakimberly98@gmail.com','sereguillak@gmail.com') then raise exception 'The owner account does not need a subscription'; end if;
   if length(trim(coalesce(p_reference_number,''))) < 5 or length(trim(p_reference_number)) > 80 then raise exception 'Enter a valid GCash reference number'; end if;
   if p_receipt_path is null or split_part(p_receipt_path,'/',1) <> v_uid::text then raise exception 'Invalid receipt upload'; end if;
   if not exists(select 1 from storage.objects where bucket_id='gcash-receipts' and name=p_receipt_path and owner_id=v_uid::text) then raise exception 'Upload your payment receipt before submitting'; end if;
@@ -85,7 +85,7 @@ grant execute on function public.get_my_manual_gcash_payments() to authenticated
 create or replace function public.admin_list_manual_gcash_payments()
 returns jsonb language plpgsql stable security definer set search_path=public,pg_temp as $$
 begin
-  if lower(coalesce(auth.jwt()->>'email','')) <> 'sereguillakimberly@gmail.com' then raise exception 'Administrator access required'; end if;
+  if lower(coalesce(auth.jwt()->>'email','')) <> 'sereguillakimberly98@gmail.com' then raise exception 'Administrator access required'; end if;
   return coalesce((select jsonb_agg(jsonb_build_object('id',p.id,'user_id',p.user_id,'email',u.email,'reference_number',p.reference_number,'amount',p.amount,'receipt_path',p.receipt_path,'status',p.status,'admin_note',p.admin_note,'created_at',p.created_at,'reviewed_at',p.reviewed_at) order by p.created_at desc) from public.exam_scanner_manual_payments p join auth.users u on u.id=p.user_id),'[]'::jsonb);
 end; $$;
 revoke all on function public.admin_list_manual_gcash_payments() from public,anon;
@@ -95,7 +95,7 @@ create or replace function public.admin_review_manual_gcash_payment(p_payment_id
 returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
 declare p public.exam_scanner_manual_payments%rowtype; v_now timestamptz:=now();
 begin
-  if lower(coalesce(auth.jwt()->>'email','')) <> 'sereguillakimberly@gmail.com' then raise exception 'Administrator access required'; end if;
+  if lower(coalesce(auth.jwt()->>'email','')) <> 'sereguillakimberly98@gmail.com' then raise exception 'Administrator access required'; end if;
   if p_decision not in ('approved','rejected') then raise exception 'Invalid review decision'; end if;
   select * into p from public.exam_scanner_manual_payments where id=p_payment_id for update;
   if not found then raise exception 'Payment submission not found'; end if;

@@ -1885,7 +1885,7 @@
       if(!signedIn||!authClient){renderBillingStatus(null);billingUsage.textContent="Sign in to track your monthly grading allowance.";if(billingHistory)billingHistory.hidden=true;return;}
       const {data:sessionData}=await authClient.auth.getSession();
       const signedInEmail=String(sessionData.session?.user?.email??"").toLowerCase();
-      if(signedInEmail==="sereguillakimberly98@gmail.com"){
+      if(["sereguillakimberly98@gmail.com","sereguillak@gmail.com"].includes(signedInEmail)){
         renderBillingStatus({is_owner:true,plan:"pro",status:"active",monthly_graded_count:0,period_end:null});
         return;
       }

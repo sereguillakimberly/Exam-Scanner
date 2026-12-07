@@ -1954,7 +1954,7 @@
       const {data,error}=await authClient.rpc("get_manual_gcash_settings");
       if(error){gcashDestination.textContent="Payment instructions are not available yet. Please contact the administrator.";return;}
       gcashDestination.textContent=data?.gcash_number
-        ? "GCash number: "+data.gcash_number+"\\nAccount name: "+(data.gcash_account_name||"Not specified")+"\\nAmount: ₱299\\nSubscription: 30 days"
+        ? "GCash number: "+data.gcash_number+"\nAccount name: "+(data.gcash_account_name||"Not specified")+"\nAmount: ₱299\nSubscription: 30 days"
         : "The administrator has not entered the GCash payment number yet.";
       const numberField=document.querySelector("#admin-gcash-number");
       const nameField=document.querySelector("#admin-gcash-name");

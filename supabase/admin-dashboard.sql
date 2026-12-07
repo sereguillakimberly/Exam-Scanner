@@ -32,7 +32,7 @@ begin
     'active_pro', count(*) filter (where b.plan='pro' and b.status='active' and b.period_end > now())::integer,
     'expired_pro', count(*) filter (where b.plan='pro' and b.period_end <= now())::integer,
     'inactive', count(*) filter (where b.status in ('past_due','cancelled'))::integer,
-    'starter', count(*) filter (where b.user_id is null or b.plan='starter')::integer,
+    'starter', count(*) filter (where b.user_id is null or (b.plan='starter' and b.status='active'))::integer,
     'pending_payments', (select count(*)::integer from public.exam_scanner_manual_payments mp where mp.status='pending'),
     'approved_manual_payments', (select count(*)::integer from public.exam_scanner_manual_payments mp where mp.status='approved'),
     'rejected_manual_payments', (select count(*)::integer from public.exam_scanner_manual_payments mp where mp.status='rejected'),

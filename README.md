@@ -35,7 +35,7 @@ Phase 3 adds a local assessment analytics workspace. Item analysis identifies fr
 - **Starter — free:** 20 graded answer sheets per billing period and up to 2 subjects.
 - **Pro Teacher — ₱299 for 30 days:** 500 graded answer sheets, unlimited subjects, and the listed Pro classroom tools.
 - Teachers sign in, pay ₱299 directly to the GCash number displayed in the app, then submit their GCash reference number and payment receipt.
-- The administrator account `sereguillakimberly@gmail.com` sets the GCash number and account name in the administrator panel, reviews receipts, and approves or rejects submissions.
+- The administrator account `sereguillakimberly98@gmail.com` sets the GCash number and account name in the administrator panel, reviews receipts, and approves or rejects submissions.
 - Approval immediately activates 30 days of Pro access and resets the teacher's grading allowance to 500. A submitted receipt alone does not activate access.
 - Receipt files are stored in a private Supabase Storage bucket. Payment submissions and administrator actions are protected by server-side PostgreSQL functions; teachers cannot approve payments or edit billing entitlements.
 - Renewals are manual. There is no automatic recurring GCash charge.
@@ -45,7 +45,7 @@ Phase 3 adds a local assessment analytics workspace. Item analysis identifies fr
 1. Run `supabase/phase2.sql` if the private workspace tables are not already installed.
 2. Run `supabase/billing.sql` if the billing tables and grading-credit function are not already installed.
 3. Run `supabase/manual-gcash.sql` to create the private receipt bucket, payment submission records, administrator-only review functions, and GCash settings.
-4. Confirm the administrator can sign in using the exact email `sereguillakimberly@gmail.com`. In the app's Administrator · GCash payment approval section, enter the GCash number and account name and save them.
+4. Confirm the administrator can sign in using the exact email `sereguillakimberly98@gmail.com`. In the app's Administrator · GCash payment approval section, enter the GCash number and account name and save them.
 5. Test with a teacher account: submit a test receipt, verify it appears in the administrator panel, approve it, and confirm the teacher sees Pro Teacher · Active and a 500-sheet allowance.
 
 The browser uses only the Supabase publishable key. Do not put a service-role key in the frontend or repository. The private receipt bucket is limited to the submitting teacher and the administrator.
